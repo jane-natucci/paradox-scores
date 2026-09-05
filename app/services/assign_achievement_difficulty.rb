@@ -33,6 +33,13 @@ class AssignAchievementDifficulty
       # "An Empire under the Pun"), on top of the curly-quote/ellipsis
       # mismatches already seen with EU4. An exact match caught only
       # 15/141 Vic3 achievements; normalizing both sides catches 140/141.
+      # CK3's wiki table also sprinkles in stray "!"/","/zero-width-space
+      # punctuation Steam's displayName doesn't have ("They Belong in a
+      # Museum!" vs "They Belong in a Museum", "Shut Up Nerge" vs "Shut
+      # Up, Nerge") -- stripping punctuation entirely (not just quotes)
+      # took CK3 from 169/188 to a higher match rate without ever
+      # colliding two distinct achievements onto the same key (their
+      # titles differ by more than punctuation).
       achievement = achievements_by_normalized_name[normalize(name)]
 
       if achievement
@@ -49,6 +56,6 @@ class AssignAchievementDifficulty
   attr_reader :game
 
   def normalize(name)
-    name.downcase.tr("‘’", "''").tr("“”", '""').gsub("…", "...")
+    name.downcase.gsub(/[^[:alnum:]\s]/, "").squeeze(" ").strip
   end
 end
