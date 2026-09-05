@@ -12,7 +12,9 @@ class Game
     { slug: "ck3", steam_app_id: 1_158_310, name: "Crusader Kings III",
       wiki_achievements_url: "https://ck3.paradoxwikis.com/Achievements" },
     { slug: "ck2", steam_app_id: 203_770, name: "Crusader Kings II",
-      wiki_achievements_url: "https://ck2.paradoxwikis.com/Achievements" }
+      wiki_achievements_url: "https://ck2.paradoxwikis.com/Achievements" },
+    { slug: "eu5", steam_app_id: 3_450_310, name: "Europa Universalis V",
+      wiki_achievements_url: "https://eu5.paradoxwikis.com/Achievements" }
   ].freeze
 
   def self.find_by_subdomain(slug)

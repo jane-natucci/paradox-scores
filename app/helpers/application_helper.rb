@@ -102,6 +102,16 @@ module ApplicationHelper
     "#{current_game[:wiki_achievements_url]}##{item.name.tr(" ", "_")}"
   end
 
+  # A plain public link to this achievement's page on jane.berlin/achievements
+  # -- resolved by steam_app_id + steam_api_name, the only identifiers that
+  # app's database and this one agree on (see AchievementsController#by_steam_api_name
+  # there). No login involved: viewing an achievement's info doesn't need it.
+  ACHIEVEMENTS_APP_BASE_URL = "https://jane.berlin/achievements"
+
+  def achievements_app_achievement_url(item)
+    "#{ACHIEVEMENTS_APP_BASE_URL}/achievement/#{current_game[:steam_app_id]}/#{item.steam_api_name}"
+  end
+
   # See ScoreTier for the tier data itself -- kept there (not here) so
   # SessionsController can also use it when snapshotting a Result.
   def score_tier(score)
