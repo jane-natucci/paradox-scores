@@ -78,7 +78,12 @@ class RecommendNextAchievements
   # keeps a total-beginner recommendation from being a single flat tier.
   def eligible_tiers
     ascending = Achievement::DIFFICULTY_TIERS_ASCENDING
-    furthest = user.achievements.pluck(:difficulty_tier).map { |tier| ascending.index(tier) }.max || -1
+    # An unlocked achievement can have a nil difficulty_tier (no wiki match
+    # yet, or the wiki still marks it "uc") -- ascending.index(nil) is also
+    # nil, which would blow up the plain #max below (Integer <=> nil).
+    # filter_map drops those rather than letting them break the "furthest
+    # tier cleared" calculation for everything else the player unlocked.
+    furthest = user.achievements.pluck(:difficulty_tier).filter_map { |tier| ascending.index(tier) }.max || -1
     ceiling = [ [ furthest + 1, 1 ].max, ascending.size - 1 ].min
 
     ascending.first(ceiling + 1)

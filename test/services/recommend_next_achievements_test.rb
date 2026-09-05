@@ -176,6 +176,21 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
     assert_not_includes locked_section, insane.steam_api_name
   end
 
+  test "doesn't blow up when the player has unlocked an achievement with no difficulty data yet" do
+    # Regression test: a real CK3 player unlocked an achievement whose wiki
+    # name doesn't match Steam's displayName closely enough (beyond what
+    # AssignAchievementDifficulty's normalizing catches), leaving its
+    # difficulty_tier nil -- eligible_tiers used to blow up computing the
+    # player's frontier ("comparison of Integer with nil failed") the
+    # moment any unlocked achievement had a nil tier, breaking login.
+    no_difficulty_data = Achievement.create!(game: "vic3", steam_api_name: "ACH_NO_DIFFICULTY", name: "No Difficulty",
+      description: "d", global_percent: 20, points: 50, rarity_tier: "yellow", difficulty_points: nil, difficulty_tier: nil, synced_at: Time.current)
+    UserAchievement.create!(user: @user, achievement: no_difficulty_data, unlocked_at: Time.current)
+    unlock_frontier("medium")
+
+    assert_nothing_raised { call_with_fake_client(%({"picks": ["ACH_A"], "why": "Because."})) }
+  end
+
   test "caps the already-unlocked list sent to the model to the hardest N, not all of them" do
     many_unlocked = (1..70).map do |i|
       achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_UNLOCKED_#{i}", name: "Unlocked #{i}", description: "d",
