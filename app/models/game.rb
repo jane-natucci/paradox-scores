@@ -22,6 +22,12 @@ class Game
   # any "also available for" cross-linking until its own infra/data exists.
   LIVE_SLUGS = %w[vic3 hoi4 ck3 eu5].freeze
 
+  # EU4 predates this umbrella app and lives in its own separate repo/
+  # process rather than as a Game::ALL entry here -- included in the
+  # cross-linking footer (see the layout) as its own standalone sibling,
+  # not part of the ALL/live distinction above.
+  EU4_SIBLING = { slug: "eu4", name: "Europa Universalis IV" }.freeze
+
   def self.find_by_subdomain(slug)
     ALL.find { |game| game[:slug] == slug }
   end
