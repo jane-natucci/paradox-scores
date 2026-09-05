@@ -1,0 +1,20 @@
+<div class="text-center">
+  <p class="text-neutral-400 mb-8">
+    Paste your Steam profile URL to calculate your <%= current_game[:name] %>
+    rank — a strength score built from how hard each of your
+    <%= current_game[:name] %> achievements actually is, per the wiki's
+    own difficulty ratings.
+  </p>
+
+  <% if flash[:alert] %>
+    <p class="text-red-400 text-sm mb-4"><%= flash[:alert] %></p>
+  <% end %>
+
+  <%= form_with url: login_path, method: :post, class: "flex flex-col gap-3 sm:flex-row" do %>
+    <%= text_field_tag :profile_url, nil,
+          placeholder: "https://steamcommunity.com/id/yourname",
+          class: "flex-1 bg-neutral-900 border border-neutral-800 rounded-lg px-4 py-3 text-neutral-100 placeholder-neutral-600 focus:outline-none focus:border-neutral-600" %>
+    <%= submit_tag "Calculate my score",
+          class: "bg-neutral-100 text-neutral-950 font-semibold rounded-lg px-6 py-3 cursor-pointer hover:bg-white" %>
+  <% end %>
+</div>

@@ -1,0 +1,42 @@
+<% recommended = local_assigns.fetch(:recommended) { current_user.recommended_achievements } %>
+<% reason = local_assigns.fetch(:reason) { current_user.recommended_reason } %>
+<% if recommended.any? %>
+  <section class="mb-16">
+    <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-4">What to unlock next</h2>
+    <div class="grid grid-cols-1 gap-3">
+      <% recommended.each do |achievement| %>
+        <% wiki_url = wiki_difficulty_url(achievement) %>
+        <div class="flex items-center gap-3 bg-neutral-900 border border-neutral-800 rounded-lg p-4 min-w-0">
+          <% if achievement.icon_gray_url.present? %>
+            <% if wiki_url %>
+              <%= link_to image_tag(achievement.icon_gray_url, class: "w-10 h-10 rounded", alt: ""),
+                    wiki_url, target: "_blank", rel: "noopener", class: "shrink-0" %>
+            <% else %>
+              <%= image_tag achievement.icon_gray_url, class: "w-10 h-10 rounded shrink-0", alt: "" %>
+            <% end %>
+          <% end %>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <% if wiki_url %>
+                <%= link_to achievement.name, wiki_url, target: "_blank", rel: "noopener",
+                      class: "font-medium truncate hover:underline min-w-0" %>
+                <%= link_to achievement_tier_label(achievement), wiki_url, target: "_blank", rel: "noopener",
+                      class: "text-xs uppercase shrink-0 hover:underline #{achievement_tier_class(achievement)}" %>
+              <% else %>
+                <span class="font-medium truncate min-w-0"><%= achievement.name %></span>
+                <span class="text-xs uppercase shrink-0 <%= achievement_tier_class(achievement) %>"><%= achievement_tier_label(achievement) %></span>
+              <% end %>
+            </div>
+            <p class="text-sm text-neutral-500 truncate"><%= achievement.description %></p>
+          </div>
+          <span class="ml-auto text-sm text-neutral-500 shrink-0">+<%= achievement_points(achievement) %></span>
+        </div>
+      <% end %>
+    </div>
+
+    <% if reason.present? %>
+      <h3 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mt-6 mb-2">Why we think so</h3>
+      <p class="text-sm text-neutral-400"><%= reason %></p>
+    <% end %>
+  </section>
+<% end %>

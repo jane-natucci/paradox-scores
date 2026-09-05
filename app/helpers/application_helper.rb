@@ -1,0 +1,128 @@
+module ApplicationHelper
+  # Colors used both for per-achievement rarity badges (only brown through
+  # violet -- see Achievement::RARITY_TIERS) and for the overall score
+  # tier below (all seven, gold being the score-only top tier).
+  # The "yellow" key (labeled "Silver" -- see TIER_LABELS below) uses an
+  # actual silver/slate color rather than yellow, now that it reads as a
+  # tier name instead of a color name. Key stays "yellow" everywhere it's
+  # data (CSS lookups, persisted tier_key on every Result) -- only the
+  # color value changed, so nothing needed migrating.
+  RARITY_TEXT_CLASSES = {
+    "brown" => "text-amber-700",
+    "yellow" => "text-slate-300",
+    "green" => "text-emerald-400",
+    "blue" => "text-sky-400",
+    "red" => "text-red-500",
+    "violet" => "text-violet-500",
+    "gold" => "text-amber-300"
+  }.freeze
+
+  RARITY_GLOW_CLASSES = {
+    "brown" => "shadow-amber-700/30",
+    "yellow" => "shadow-slate-300/40",
+    "green" => "shadow-emerald-400/40",
+    "blue" => "shadow-sky-400/40",
+    "red" => "shadow-red-500/40",
+    "violet" => "shadow-violet-500/50",
+    "gold" => "shadow-amber-300/50"
+  }.freeze
+
+  def rarity_text_class(tier)
+    RARITY_TEXT_CLASSES.fetch(tier, "text-neutral-300")
+  end
+
+  def rarity_glow_class(tier)
+    RARITY_GLOW_CLASSES.fetch(tier, "")
+  end
+
+  # Display word for a score tier's color key -- distinct from the key
+  # itself, which stays as-is everywhere else (CSS lookups above, and the
+  # tier_key persisted on every Result, old and new alike) since this is
+  # purely a copy change, not a data one. "Brown"/"yellow" read as plain
+  # colors; "Bronze"/"Silver" read as tiers, matching gold at the top.
+  TIER_LABELS = {
+    "brown" => "Bronze",
+    "yellow" => "Silver",
+    "green" => "Green",
+    "blue" => "Blue",
+    "red" => "Red",
+    "violet" => "Violet",
+    "gold" => "Gold"
+  }.freeze
+
+  def tier_label(key)
+    TIER_LABELS.fetch(key, key)
+  end
+
+  # Per-achievement badges now reflect wiki difficulty rather than Steam
+  # rarity (see Achievement::DIFFICULTY_POINTS) -- reuses the same 5 rarity
+  # colors plus "blue" (otherwise score-tier-only) for the 6th tier, easiest
+  # to hardest, so the badge tells you how hard it actually is, not just
+  # how few people happened to do it.
+  DIFFICULTY_TEXT_CLASSES = {
+    "very_easy" => RARITY_TEXT_CLASSES.fetch("brown"),
+    "easy" => RARITY_TEXT_CLASSES.fetch("yellow"),
+    "medium" => RARITY_TEXT_CLASSES.fetch("green"),
+    "hard" => RARITY_TEXT_CLASSES.fetch("blue"),
+    "very_hard" => RARITY_TEXT_CLASSES.fetch("red"),
+    "insane" => RARITY_TEXT_CLASSES.fetch("violet")
+  }.freeze
+
+  def difficulty_text_class(tier)
+    DIFFICULTY_TEXT_CLASSES.fetch(tier, "text-neutral-300")
+  end
+
+  # Result snapshots created before difficulty data existed only have
+  # rarity_tier/points -- these fall back to that rather than a blank
+  # badge, matching "old shared links keep showing what they showed when
+  # generated" (see Result).
+  def achievement_tier_label(item)
+    item.difficulty_tier&.tr("_", " ") || item.rarity_tier
+  end
+
+  def achievement_tier_class(item)
+    item.difficulty_tier ? difficulty_text_class(item.difficulty_tier) : rarity_text_class(item.rarity_tier)
+  end
+
+  def achievement_points(item)
+    item.difficulty_points || item.points
+  end
+
+  # Each game's wiki difficulty table anchors each row with an id matching
+  # the achievement's exact display name, spaces replaced by underscores
+  # (e.g. "Basileus" -> #Basileus -- verified directly against the live
+  # EU4 wiki page, other punctuation/unicode left as-is; same MediaWiki
+  # convention applies across every Paradox wiki). nil for achievements
+  # with no difficulty data (pre-migration Result snapshots, or a game
+  # whose data hasn't been backfilled yet), since there's nothing to
+  # point at.
+  def wiki_difficulty_url(item)
+    return unless item.difficulty_tier
+
+    "#{current_game[:wiki_achievements_url]}##{item.name.tr(" ", "_")}"
+  end
+
+  # See ScoreTier for the tier data itself -- kept there (not here) so
+  # SessionsController can also use it when snapshotting a Result.
+  def score_tier(score)
+    ScoreTier.for(score)[:key]
+  end
+
+  def score_tier_name(score)
+    ScoreTier.for(score)[:name]
+  end
+
+  def score_tier_message(score)
+    ScoreTier.for(score)[:message]
+  end
+
+  # Native-title tooltip text listing every tier's score range, ascending.
+  def score_tier_tooltip
+    ascending = ScoreTier::ALL.reverse
+    ascending.each_with_index.map do |tier, index|
+      next_tier = ascending[index + 1]
+      range = next_tier ? "#{number_with_delimiter(tier[:min])}–#{number_with_delimiter(next_tier[:min] - 1)}" : "#{number_with_delimiter(tier[:min])}+"
+      "#{tier[:name]} (#{tier_label(tier[:key])}): #{range}"
+    end.join("\n")
+  end
+end

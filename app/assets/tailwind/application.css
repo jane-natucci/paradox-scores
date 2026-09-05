@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+/* A light sweeping left-to-right across the score every ~4.5s, layered
+   on top of whatever tier color is already set via `color` (currentColor
+   feeds into the gradient) -- keeps the tier-color classes untouched. */
+.score-shimmer {
+  background: linear-gradient(110deg, currentColor 35%, #fff 50%, currentColor 65%);
+  background-size: 250% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: score-shimmer 4.5s ease-in-out infinite;
+}
+
+@keyframes score-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .score-shimmer {
+    animation: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}

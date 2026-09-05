@@ -1,0 +1,19 @@
+<% if @recent_results.present? %>
+  <div class="mt-12 max-w-sm mx-auto text-left">
+    <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-3 text-center">Recently calculated</h2>
+    <ul class="divide-y divide-neutral-800">
+      <% @recent_results.each do |result| %>
+        <li>
+          <%= link_to result_path(result), class: "flex items-center gap-3 py-2.5 min-w-0 hover:bg-neutral-900/50 rounded-lg px-2 -mx-2" do %>
+            <% if result.avatar_url.present? %>
+              <%= image_tag result.avatar_url, class: "w-7 h-7 rounded-full shrink-0", alt: "" %>
+            <% end %>
+            <span class="min-w-0 truncate text-sm"><%= result.display_name %></span>
+            <span class="ml-auto text-sm font-semibold shrink-0 <%= rarity_text_class(result.tier_key) %>"><%= result.score %></span>
+            <span class="text-xs text-neutral-600 shrink-0 w-16 text-right"><%= time_ago_in_words(result.created_at) %> ago</span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

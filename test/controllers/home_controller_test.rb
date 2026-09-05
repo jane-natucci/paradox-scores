@@ -1,0 +1,51 @@
+require "test_helper"
+
+class HomeControllerTest < ActionDispatch::IntegrationTest
+  test "shows recent results, newest first, when logged out" do
+    older_user = User.create!(game: "vic3", steam_id: "76500000000000020", display_name: "Older", score: 100,
+                               recommended_achievement_ids: [], recommendations_source_hash: "x")
+    newer_user = User.create!(game: "vic3", steam_id: "76500000000000021", display_name: "Newer", score: 200,
+                               recommended_achievement_ids: [], recommendations_source_hash: "x")
+    older_result = Result.snapshot(older_user)
+    older_result.update!(created_at: 1.hour.ago)
+    newer_result = Result.snapshot(newer_user)
+
+    get root_path
+
+    assert_response :success
+    assert_match "Newer", response.body
+    assert_match "Older", response.body
+    assert_operator response.body.index(result_path(newer_result)), :<, response.body.index(result_path(older_result))
+  end
+
+  test "does not show another game's recent results" do
+    other_game_user = User.create!(game: "hoi4", steam_id: "76500000000000029", display_name: "HOI4 Player", score: 100,
+                                    recommended_achievement_ids: [], recommendations_source_hash: "x")
+    Result.snapshot(other_game_user)
+
+    get root_path
+
+    assert_response :success
+    assert_no_match "HOI4 Player", response.body
+  end
+
+  test "does not show recent results (or crash) when there are none yet" do
+    get root_path
+
+    assert_response :success
+    assert_no_match "Recently calculated", response.body
+  end
+
+  test "does not show recent results when logged in -- shows the user's own dashboard instead" do
+    stub_module_method(Steam::User, :summary, { "personaname" => "LoggedIn" }) do
+      stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do
+        post login_path, params: { profile_url: "76500000000000022" }
+      end
+    end
+
+    get root_path
+
+    assert_response :success
+    assert_no_match "Recently calculated", response.body
+  end
+end

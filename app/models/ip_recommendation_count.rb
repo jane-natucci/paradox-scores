@@ -1,0 +1,2 @@
+class IpRecommendationCount < ApplicationRecord
+end

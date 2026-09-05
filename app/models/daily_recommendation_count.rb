@@ -1,0 +1,2 @@
+class DailyRecommendationCount < ApplicationRecord
+end

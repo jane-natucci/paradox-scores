@@ -1,0 +1,60 @@
+require "test_helper"
+
+class ResultTest < ActiveSupport::TestCase
+  test "snapshot captures the user's current score, tier, unlocked count, and recommendations" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000010", display_name: "Snapshotter", score: 3500,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x", recommended_reason: "Because.")
+    unlocked = Achievement.create!(game: "vic3", steam_api_name: "ACH_UNLOCKED", name: "Unlocked", global_percent: 50, points: 10, rarity_tier: "brown", synced_at: Time.current)
+    Achievement.create!(game: "vic3", steam_api_name: "ACH_OTHER", name: "Other", global_percent: 20, points: 20, rarity_tier: "yellow", synced_at: Time.current)
+    recommended = Achievement.create!(game: "vic3", steam_api_name: "ACH_REC", name: "Recommended", description: "Do it", global_percent: 2, points: 90, rarity_tier: "violet", synced_at: Time.current, icon_gray_url: "http://example/icon.jpg")
+    # Another game's achievement -- must not count toward this user's total_achievements_count.
+    Achievement.create!(game: "hoi4", steam_api_name: "ACH_HOI4", name: "HOI4 thing", global_percent: 20, points: 20, rarity_tier: "yellow", synced_at: Time.current)
+    UserAchievement.create!(user: user, achievement: unlocked, unlocked_at: Time.current)
+    user.update!(recommended_achievement_ids: [ recommended.id ])
+
+    result = Result.snapshot(user)
+
+    assert_equal "vic3", result.game
+    assert_equal user.steam_id, result.steam_id
+    assert_equal user.display_name, result.display_name
+    assert_equal 3500, result.score
+    assert_equal "blue", result.tier_key
+    assert_equal "Veteran", result.tier_name
+    assert_equal 1, result.unlocked_count
+    assert_equal 3, result.total_achievements_count
+    assert_equal "Because.", result.recommended_reason
+
+    snapshot_achievement = result.recommended_achievements.first
+    assert_equal "Recommended", snapshot_achievement.name
+    assert_equal "ACH_REC", snapshot_achievement.steam_api_name
+    assert_equal "violet", snapshot_achievement.rarity_tier
+
+    unlocked_snapshot = result.unlocked_achievements.first
+    assert_equal "Unlocked", unlocked_snapshot.name
+    assert_equal "ACH_UNLOCKED", unlocked_snapshot.steam_api_name
+    assert_kind_of Time, unlocked_snapshot.unlocked_at
+  end
+
+  test "unlocked_achievements parses unlocked_at back into a Time after a DB round-trip" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000013", display_name: "Reloader", score: 50,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_R", name: "R", global_percent: 5, points: 10, rarity_tier: "red", synced_at: Time.current)
+    UserAchievement.create!(user: user, achievement: achievement, unlocked_at: Time.zone.parse("2024-03-01 12:00:00"))
+
+    result = Result.snapshot(user).reload
+
+    assert_equal "Mar  1, 2024", result.unlocked_achievements.first.unlocked_at.strftime("%b %e, %Y")
+  end
+
+  test "recommended_achievements survives the underlying Achievement later changing or being deleted" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000011", display_name: "Snapshotter2", score: 100,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_TEMP", name: "Original Name", global_percent: 5, points: 30, rarity_tier: "red", synced_at: Time.current)
+    user.update!(recommended_achievement_ids: [ achievement.id ])
+
+    result = Result.snapshot(user)
+    achievement.destroy!
+
+    assert_equal "Original Name", result.reload.recommended_achievements.first.name
+  end
+end

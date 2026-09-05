@@ -1,0 +1,36 @@
+<% history = local_assigns.fetch(:history) { @history } %>
+<% if history.any? %>
+  <section>
+    <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-4">Unlock history</h2>
+    <ul class="divide-y divide-neutral-800">
+      <% history.each do |item| %>
+        <% wiki_url = wiki_difficulty_url(item) %>
+        <li class="flex items-center gap-3 py-3">
+          <% if item.icon_url.present? %>
+            <% if wiki_url %>
+              <%= link_to image_tag(item.icon_url, class: "w-8 h-8 rounded", alt: ""),
+                    wiki_url, target: "_blank", rel: "noopener", class: "shrink-0" %>
+            <% else %>
+              <%= image_tag item.icon_url, class: "w-8 h-8 rounded shrink-0", alt: "" %>
+            <% end %>
+          <% end %>
+          <% if wiki_url %>
+            <%= link_to item.name, wiki_url, target: "_blank", rel: "noopener",
+                  class: "min-w-0 truncate hover:underline" %>
+            <%= link_to achievement_tier_label(item), wiki_url, target: "_blank", rel: "noopener",
+                  class: "text-xs uppercase shrink-0 hover:underline #{achievement_tier_class(item)}" %>
+          <% else %>
+            <span class="min-w-0 truncate"><%= item.name %></span>
+            <span class="text-xs uppercase shrink-0 <%= achievement_tier_class(item) %>"><%= achievement_tier_label(item) %></span>
+          <% end %>
+          <span class="text-sm text-neutral-500 shrink-0">+<%= achievement_points(item) %></span>
+          <span class="ml-auto text-sm text-neutral-500 shrink-0">
+            <% if item.unlocked_at %>
+              <%= item.unlocked_at.strftime("%b %-d, %Y") %>
+            <% end %>
+          </span>
+        </li>
+      <% end %>
+    </ul>
+  </section>
+<% end %>

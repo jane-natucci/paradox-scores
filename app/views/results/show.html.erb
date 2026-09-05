@@ -1,0 +1,37 @@
+<% game_name = current_game[:name] %>
+<% content_for :title, "#{@result.display_name} scored #{@result.score} (#{@result.tier_name}) — #{game_name} Strength Score" %>
+<% content_for :description, "#{@result.display_name}'s #{game_name} strength score: #{@result.score} (#{@result.tier_name} tier), from #{@result.unlocked_count} of #{@result.total_achievements_count} #{game_name} achievements unlocked." %>
+<% content_for :url, result_url(@result) %>
+
+<%= render "shared/header" %>
+
+<div class="flex items-center justify-center gap-3 mb-10">
+  <% if @result.avatar_url.present? %>
+    <%= image_tag @result.avatar_url, class: "w-10 h-10 rounded-full", alt: "" %>
+  <% end %>
+  <span class="font-medium"><%= @result.display_name %></span>
+</div>
+
+<div class="text-center mb-16">
+  <div class="text-8xl font-black tabular-nums drop-shadow-lg cursor-help score-shimmer <%= rarity_text_class(@result.tier_key) %> <%= rarity_glow_class(@result.tier_key) %>"
+       title="<%= score_tier_tooltip %>">
+    <%= @result.score %>
+  </div>
+  <p class="text-neutral-500 mt-2 text-sm uppercase tracking-widest">
+    <%= @result.tier_name %> &middot; <%= tier_label(@result.tier_key) %> tier
+  </p>
+  <p class="text-neutral-500 text-sm mt-3">
+    <%= @result.unlocked_count %> of <%= @result.total_achievements_count %> achievements unlocked
+    &middot; calculated <%= @result.created_at.strftime("%b %-d, %Y") %>
+  </p>
+</div>
+
+<%= render "home/recommendations", recommended: @result.recommended_achievements,
+      reason: @result.recommended_reason %>
+
+<%= render "home/history", history: @result.unlocked_achievements %>
+
+<div class="text-center mt-16 pt-8 border-t border-neutral-800">
+  <%= link_to "Calculate your own #{game_name} Strength Score", root_path,
+        class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
+</div>

@@ -1,0 +1,11 @@
+<%= render "shared/header" %>
+
+<% if current_user %>
+  <%= render "profile" %>
+  <%= render "score" %>
+  <%= render "recommendations" %>
+  <%= render "history" %>
+<% else %>
+  <%= render "login_form" %>
+  <%= render "recent_results" %>
+<% end %>

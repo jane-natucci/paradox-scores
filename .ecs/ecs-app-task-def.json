@@ -1,0 +1,82 @@
+{
+  "containerDefinitions": [
+    {
+      "command": [
+        "./bin/rails",
+        "server"
+      ],
+      "cpu": 0,
+      "entryPoint": [
+        "/rails/bin/docker-entrypoint"
+      ],
+      "environment": [
+        {
+          "name": "PORT",
+          "value": "4004"
+        },
+        {
+          "name": "DB_HOST",
+          "value": "10.0.101.185"
+        },
+        {
+          "name": "DB_USER",
+          "value": "paradox_scores"
+        }
+      ],
+      "secrets": [
+        {
+          "name": "RAILS_MASTER_KEY",
+          "valueFrom": "/paradox-scores/rails-master-key"
+        },
+        {
+          "name": "DB_PASSWORD",
+          "valueFrom": "/paradox-scores/db-password"
+        },
+        {
+          "name": "STEAM_API_KEY",
+          "valueFrom": "/paradox-scores/steam-api-key"
+        },
+        {
+          "name": "OPENAI_API_KEY",
+          "valueFrom": "/paradox-scores/openai-api-key"
+        }
+      ],
+      "essential": true,
+      "image": "949665810427.dkr.ecr.eu-central-1.amazonaws.com/paradox-scores:latest",
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-create-group": "true",
+          "awslogs-group": "paradox-scores",
+          "awslogs-region": "eu-central-1",
+          "awslogs-stream-prefix": "paradox-scores-web"
+        }
+      },
+      "name": "paradox-scores-web",
+      "portMappings": [
+        {
+          "appProtocol": "http",
+          "containerPort": 4004,
+          "hostPort": 4004,
+          "protocol": "tcp"
+        }
+      ],
+      "memoryReservation": 320,
+      "memory": 512
+    }
+  ],
+  "cpu": "256",
+  "executionRoleArn": "arn:aws:iam::949665810427:role/ecs_task_role",
+  "family": "paradox-scores",
+  "networkMode": "bridge",
+  "requiresCompatibilities": [
+    "EC2"
+  ],
+  "taskRoleArn": "arn:aws:iam::949665810427:role/ecs_task_role",
+  "placementConstraints": [
+    {
+      "type": "memberOf",
+      "expression": "attribute:ecs.cpu-architecture == arm64"
+    }
+  ]
+}

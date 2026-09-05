@@ -1,0 +1,44 @@
+class ApplicationController < ActionController::Base
+  # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
+  allow_browser versions: :modern
+
+  # Changes to the importmap will invalidate the etag for HTML responses
+  stale_when_importmap_changes
+
+  before_action :set_current_game!
+
+  helper_method :current_user, :current_game
+
+  private
+
+  # The subdomain is the whole routing mechanism for this umbrella app --
+  # request.subdomain works with zero extra config against a 2-label
+  # domain like jane.berlin (Rails' default tld_length: 1 treats the last
+  # label as the TLD, same shape as www.example.com). Outside production,
+  # where there's no real subdomain unless you use something like
+  # vic3.lvh.me, DEV_DEFAULT_GAME lets plain localhost (or a bare test
+  # request) still boot.
+  def set_current_game!
+    slug = request.subdomain.presence || (Rails.env.production? ? nil : ENV.fetch("DEV_DEFAULT_GAME", "vic3"))
+    Current.game = Game.find_by_subdomain(slug) or raise ActionController::RoutingError, "Unknown game: #{slug.inspect}"
+  end
+
+  def current_game
+    Current.game
+  end
+
+  def current_user
+    @current_user ||= User.find_by(id: session[:user_id], game: current_game[:slug]) if session[:user_id]
+  end
+
+  # CloudFront's "Managed-AllViewer" origin request policy forwards this
+  # header with the real client IP:port — request.remote_ip can't be
+  # trusted here since CloudFront (not the real client) is what actually
+  # connects to the ECS origin.
+  def client_ip
+    viewer_address = request.headers["CloudFront-Viewer-Address"]
+    return request.remote_ip if viewer_address.blank?
+
+    viewer_address.delete_prefix("[").sub(/\]?:\d+\z/, "")
+  end
+end
