@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "paradox-scores",
-      "runtimeExecutable": "bin/rails",
-      "runtimeArgs": ["server"],
+      "runtimeExecutable": "bin/dev",
+      "runtimeArgs": [],
       "port": 4004
     }
   ]

@@ -17,11 +17,20 @@ class Game
       wiki_achievements_url: "https://eu5.paradoxwikis.com/Achievements" }
   ].freeze
 
+  # Games with a real subdomain/cert/CloudFront alias provisioned -- ck2 is
+  # registered above (inert config) but not live yet, so it's left out of
+  # any "also available for" cross-linking until its own infra/data exists.
+  LIVE_SLUGS = %w[vic3 hoi4 ck3 eu5].freeze
+
   def self.find_by_subdomain(slug)
     ALL.find { |game| game[:slug] == slug }
   end
 
   def self.find_by_slug!(slug)
     find_by_subdomain(slug) or raise ArgumentError, "Unknown game: #{slug.inspect}"
+  end
+
+  def self.live
+    ALL.select { |game| LIVE_SLUGS.include?(game[:slug]) }
   end
 end
