@@ -1,5 +1,6 @@
 <% recommended = local_assigns.fetch(:recommended) { current_user.recommended_achievements } %>
 <% reason = local_assigns.fetch(:reason) { current_user.recommended_reason } %>
+<% show_chain_link = local_assigns.fetch(:show_chain_link, true) %>
 <% if recommended.any? %>
   <section class="mb-16">
     <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-4">What to unlock next</h2>
@@ -33,6 +34,12 @@
     <% if reason.present? %>
       <h3 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mt-6 mb-2">Why we think so</h3>
       <p class="text-sm text-neutral-400"><%= reason %></p>
+    <% end %>
+
+    <% if show_chain_link %>
+      <%= link_to "Create a chain for these on jane.berlin/achievements",
+            achievements_app_create_chain_url(recommended, description: reason),
+            class: "inline-block mt-4 text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
     <% end %>
   </section>
 <% end %>

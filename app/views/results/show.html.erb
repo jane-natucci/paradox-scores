@@ -27,7 +27,7 @@
 </div>
 
 <%= render "home/recommendations", recommended: @result.recommended_achievements,
-      reason: @result.recommended_reason %>
+      reason: @result.recommended_reason, show_chain_link: false %>
 
 <%= render "home/history", history: @result.unlocked_achievements %>
 

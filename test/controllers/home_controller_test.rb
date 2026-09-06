@@ -48,4 +48,25 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_no_match "Recently calculated", response.body
   end
+
+  test "offers to create a chain on the achievements app from the logged-in dashboard" do
+    Achievement.create!(game: "vic3", steam_api_name: "ACH_ONE", name: "One", description: "d",
+      global_percent: 50, points: 10, rarity_tier: "brown", difficulty_points: 10, difficulty_tier: "easy", synced_at: Time.current)
+
+    # No OPENAI_API_KEY in the test environment -- RecommendNextAchievements
+    # rescues that into its deterministic fallback (see #fetch_recommendation),
+    # so this stays offline and gives a real, non-empty recommended list.
+    stub_module_method(Steam::User, :summary, { "personaname" => "LoggedIn" }) do
+      stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do
+        post login_path, params: { profile_url: "76500000000000023" }
+      end
+    end
+
+    get root_path
+
+    assert_response :success
+    assert_match "Create a chain for these on jane.berlin/achievements", response.body
+    assert_match "https://jane.berlin/achievements/login/steam_id?", response.body
+    assert_match "steam_app_id=529340", response.body
+  end
 end

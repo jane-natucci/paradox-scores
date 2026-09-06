@@ -112,6 +112,22 @@ module ApplicationHelper
     "#{ACHIEVEMENTS_APP_BASE_URL}/achievement/#{current_game[:steam_app_id]}/#{item.steam_api_name}"
   end
 
+  # Logs the visitor in there (by steam_id) and auto-creates a Chain out
+  # of the recommended achievements (in order), landing on it directly --
+  # same cross-app flow eu4.jane.berlin already offers, generalized on
+  # the achievements-app side to take a steam_app_id (see its
+  # SessionsController#game_from_params) instead of assuming EU4.
+  def achievements_app_create_chain_url(achievements, description:)
+    params = {
+      steam_id: current_user.steam_id,
+      steam_app_id: current_game[:steam_app_id],
+      achievements: achievements.map(&:steam_api_name),
+      title: "My #{current_game[:name]} Strength Score next steps",
+      description: description
+    }
+    "#{ACHIEVEMENTS_APP_BASE_URL}/login/steam_id?#{params.to_query}"
+  end
+
   # See ScoreTier for the tier data itself -- kept there (not here) so
   # SessionsController can also use it when snapshotting a Result.
   def score_tier(score)
