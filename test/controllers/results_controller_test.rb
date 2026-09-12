@@ -50,6 +50,42 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "shows the header avatar/name as a link to that user's profile, even to a logged-out visitor" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000093", display_name: "AnyViewer2", score: 100,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+
+    get result_path(result)
+
+    assert_response :success
+    assert_select "a[href=?]", profile_path(user)
+  end
+
+  test "does not show the footer 'Achievement Wall' shortcut to a logged-out visitor" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000093a", display_name: "AnyViewer2a", score: 100,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+
+    get result_path(result)
+
+    assert_response :success
+    assert_select "a", text: "Achievement Wall", count: 0
+  end
+
+  test "shows the footer 'Achievement Wall' shortcut to any logged-in visitor, pointing at their own profile" do
+    steam_id = "76500000000000094"
+    other_user = User.create!(game: "vic3", steam_id: "76500000000000095", display_name: "SomeoneElse", score: 100,
+                               recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(other_user)
+    log_in_as(steam_id, display_name: "Viewer")
+    viewer = User.find_by(game: "vic3", steam_id: steam_id)
+
+    get result_path(result)
+
+    assert_response :success
+    assert_select "a[href=?]", profile_path(viewer), text: "Achievement Wall"
+  end
+
   test "does not offer to create a chain on a shared result page -- there's no current_user to attribute it to" do
     achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_ONE", name: "One", description: "d",
       global_percent: 50, points: 10, rarity_tier: "brown", difficulty_points: 10, difficulty_tier: "easy", synced_at: Time.current)

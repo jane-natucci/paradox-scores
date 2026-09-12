@@ -7,6 +7,10 @@ class ResultsController < ApplicationController
 
   def show
     @result = Result.find(params[:id])
+    # The user this result was snapshotted from may since have been
+    # deleted (Result rows are permanent, independent of User) -- in that
+    # case there's simply no profile to link the header's name/avatar to.
+    @result_owner = User.find_by(steam_id: @result.steam_id, game: @result.game)
   end
 
   # Explicit "suggest something harder" action -- only ever runs when

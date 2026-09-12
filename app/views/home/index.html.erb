@@ -10,6 +10,8 @@
   <% end %>
   <%= render "history" %>
   <div class="text-center mt-4">
+    <%= link_to "Achievement Wall", profile_path(current_user), class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
+    &middot;
     <%= link_to "Report a bug", new_bug_report_path, class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
   </div>
 <% else %>

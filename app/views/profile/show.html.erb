@@ -1,0 +1,58 @@
+<% content_for :title, "#{@profile_user.display_name}'s Achievement Wall — #{current_game[:name]} Strength Score" %>
+
+<%= render "shared/header" %>
+
+<div class="flex items-center justify-center gap-3 mb-8">
+  <% if @profile_user.avatar_url.present? %>
+    <%= image_tag @profile_user.avatar_url, class: "w-10 h-10 rounded-full", alt: "" %>
+  <% end %>
+  <span class="font-medium"><%= @profile_user.display_name %></span>
+</div>
+
+<div class="max-w-3xl mx-auto">
+  <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-1 text-center">Achievement Wall</h2>
+  <p class="text-xs text-neutral-500 text-center mb-6">
+    Every achievement, hardest first. Unlocked ones are in color; hover any icon for details.
+  </p>
+
+  <div class="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-2">
+    <% @achievements.each do |achievement| %>
+      <% unlocked_at = @unlocked_at_by_achievement_id[achievement.id] %>
+      <% unlocked = @unlocked_at_by_achievement_id.key?(achievement.id) %>
+      <% unlock_count = @unlock_count_by_achievement_id[achievement.id] || 0 %>
+      <div class="relative" data-controller="achievement-tooltip"
+           data-action="mouseenter->achievement-tooltip#show mouseleave->achievement-tooltip#hide">
+        <% if achievement.icon_url.present? %>
+          <%= link_to achievements_app_achievement_url(achievement), target: "_blank", rel: "noopener", class: "block" do %>
+            <%= image_tag achievement.icon_url, class: "w-full aspect-square rounded #{unlocked ? "" : "grayscale opacity-40"}", alt: achievement.name %>
+          <% end %>
+        <% else %>
+          <div class="w-full aspect-square rounded bg-neutral-900 border border-neutral-800"></div>
+        <% end %>
+
+        <div class="achievement-tooltip absolute z-10 bottom-full left-1/2 mb-2 w-56 bg-neutral-900 border border-neutral-700 rounded-lg p-3 text-xs shadow-lg"
+             data-achievement-tooltip-target="popup">
+          <p class="font-medium text-neutral-200 mb-1"><%= achievement.name %></p>
+          <p class="uppercase <%= achievement_tier_class(achievement) %>">
+            <%= achievement_tier_label(achievement) %> &middot; +<%= achievement_points(achievement) %>
+          </p>
+          <p class="text-neutral-500 mt-1">
+            <% if unlocked_at %>
+              Unlocked <%= unlocked_at.strftime("%b %-d, %Y") %>
+            <% elsif unlocked %>
+              Unlocked
+            <% else %>
+              Locked
+            <% end %>
+          </p>
+          <p class="text-neutral-600 mt-1">
+            <%= unlock_count %>/<%= @total_registered_users %> players have this
+          </p>
+          <% if (wiki_url = wiki_difficulty_url(achievement)) %>
+            <%= link_to "View on wiki ↗", wiki_url, target: "_blank", rel: "noopener", class: "text-neutral-400 hover:text-neutral-300 hover:underline mt-1 inline-block" %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>

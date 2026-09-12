@@ -12,4 +12,6 @@ Rails.application.routes.draw do
   post "results/:id/recalculate", to: "results#recalculate", as: :recalculate_result
   get "report-bug", to: "bug_reports#new", as: :new_bug_report
   post "report-bug", to: "bug_reports#create", as: :bug_reports
+
+  get "profile/:id", to: "profile#show", as: :profile
 end
