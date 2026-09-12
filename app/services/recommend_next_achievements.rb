@@ -2,6 +2,13 @@
 # they've already unlocked. Cached on the user row and only recomputed
 # when their unlocked-achievement set actually changes (see #call).
 class RecommendNextAchievements
+  # Bump this whenever the recommendation logic itself changes meaningfully
+  # (eligible-tier gating, fallback behavior, etc). It's folded into
+  # #source_hash below, so an existing player whose unlocked set hasn't
+  # changed still gets recomputed once under the new logic instead of
+  # forever reusing a stale pre-fix recommendation.
+  ALGORITHM_VERSION = 1
+
   MODEL = "gpt-5-mini"
   # A game's full achievement list can run several hundred entries;
   # sending every locked one (with description) would run several
@@ -39,7 +46,7 @@ class RecommendNextAchievements
   attr_reader :user, :client_ip
 
   def source_hash
-    Digest::SHA256.hexdigest(user.achievement_ids.sort.join(","))
+    Digest::SHA256.hexdigest("v#{ALGORITHM_VERSION}:#{user.achievement_ids.sort.join(",")}")
   end
 
   # A balanced sample across difficulty tiers, not pure top-N-by-difficulty
@@ -61,32 +68,39 @@ class RecommendNextAchievements
   # Scoped by game as well as tier -- otherwise a Vic3 player's candidate
   # pool would include every other game's achievements too, since they
   # all share one achievements table.
+  #
+  # Ties on difficulty_points DESC are broken randomly rather than by
+  # insertion order -- difficulty_points is a flat per-tier constant (see
+  # Achievement::DIFFICULTY_POINTS), so within a tier EVERY achievement
+  # ties, and a stable DB order would mean the same handful of achievements
+  # get selected into the pool for every single player, every time (a real
+  # bug reported on eu4.jane.berlin: a player noticing the same few
+  # achievements recommended community-wide). RANDOM() as the tie-break
+  # only kicks in on true ties, so it's a no-op if per-achievement
+  # difficulty ever becomes graduated.
   def candidate_pool
     tiers = eligible_tiers
     per_tier = CANDIDATE_LIMIT / tiers.size
     scope = Achievement.where(game: user.game).where.not(id: user.achievement_ids)
 
-    tiers.flat_map { |tier| scope.where(difficulty_tier: tier).order(difficulty_points: :desc).limit(per_tier).to_a }
+    tiers.flat_map do |tier|
+      scope.where(difficulty_tier: tier).order(Arel.sql("difficulty_points DESC, RANDOM()")).limit(per_tier).to_a
+    end
   end
 
-  # DIFFICULTY_TIERS_ASCENDING is easiest-first, so "furthest" below means
-  # "hardest tier this player has proven they can clear".
-  #
-  # A brand new player (furthest -1, nothing unlocked yet) still gets
-  # very_easy+easy rather than very_easy only -- the "at least one tier
-  # above their frontier" rule already covers everyone else, this just
-  # keeps a total-beginner recommendation from being a single flat tier.
+  # Everything up to the ceiling (see Achievement.tier_ceiling_for), but
+  # only the 3 tiers closest to it -- real bug reported on eu4.jane.berlin:
+  # a player who'd unlocked one very_hard achievement got a ceiling of
+  # insane (one above their frontier), which used to mean ALL SIX tiers
+  # were eligible at once (the range always started at very_easy),
+  # diluting the pool with tiers they'd long since cleared and leaving the
+  # model free to lean all the way to the top. Trimming to the top 3 keeps
+  # the exact same ceiling (so a mid-progress player's normal picks are
+  # unchanged) while dropping the irrelevant far-below tiers. A brand new
+  # player still gets both their tiers (ceiling 1 means only 2 exist to
+  # trim to).
   def eligible_tiers
-    ascending = Achievement::DIFFICULTY_TIERS_ASCENDING
-    # An unlocked achievement can have a nil difficulty_tier (no wiki match
-    # yet, or the wiki still marks it "uc") -- ascending.index(nil) is also
-    # nil, which would blow up the plain #max below (Integer <=> nil).
-    # filter_map drops those rather than letting them break the "furthest
-    # tier cleared" calculation for everything else the player unlocked.
-    furthest = user.achievements.pluck(:difficulty_tier).filter_map { |tier| ascending.index(tier) }.max || -1
-    ceiling = [ [ furthest + 1, 1 ].max, ascending.size - 1 ].min
-
-    ascending.first(ceiling + 1)
+    Achievement::DIFFICULTY_TIERS_ASCENDING.first(Achievement.tier_ceiling_for(user) + 1).last(3)
   end
 
   def fetch_recommendation(locked)
@@ -108,18 +122,41 @@ class RecommendNextAchievements
     return nil unless parsed.is_a?(Hash) && parsed["picks"].is_a?(Array)
 
     by_name = locked.index_by(&:steam_api_name)
-    ids = parsed["picks"].filter_map { |name| by_name[name]&.id }.first(3)
-    return nil if ids.empty?
+    ids = parsed["picks"].filter_map { |name| by_name[name]&.id }.uniq.first(3)
+    # A hallucinated or duplicate name silently dropping out shouldn't
+    # mean settling for fewer than 3 -- fall back instead (which reliably
+    # fills 3 from the real pool) whenever the pool actually had that many
+    # to offer.
+    return nil if ids.size < [ by_name.size, 3 ].min
 
     { ids: ids, why: parsed["why"].to_s.strip.presence }
   rescue RecommendationRateLimiter::LimitReached, StandardError
     nil
   end
 
+  # Deliberately does NOT just sort the whole (already tier-balanced)
+  # pool by points and take the top 3 -- that always collapses to the
+  # single hardest eligible tier, since that tier's achievements always
+  # score highest, defeating the spread #candidate_pool just built. Picks
+  # at most one per tier instead, favoring the tiers closest to this
+  # player's frontier (the LAST eligible tiers, not the first) -- "within
+  # reach" means near their actual skill level, not the easiest tier they
+  # happen to still be eligible for. Only fills in extra picks from
+  # leftovers if fewer than 3 tiers are actually present in the pool.
+  #
+  # Picks randomly within each tier (#sample) rather than by "highest
+  # difficulty_points" -- that's a flat per-tier constant, so every
+  # achievement in a tier ties, and a deterministic pick would always
+  # surface the same one for every player who hits this fallback.
   def fallback_recommendation(locked)
+    by_tier = locked.group_by(&:difficulty_tier)
+    ordered_tiers = Achievement::DIFFICULTY_TIERS_ASCENDING & by_tier.keys
+    picks = ordered_tiers.last(3).map { |tier| by_tier[tier].sample }
+    picks += (locked - picks).sample(3 - picks.size) if picks.size < 3
+
     {
-      ids: locked.sort_by { |achievement| -achievement.difficulty_points }.first(3).map(&:id),
-      why: "These are the hardest achievements within your reach, so unlocking them will boost your score the most."
+      ids: picks.first(3).map(&:id),
+      why: "These span a few difficulty levels near your current frontier, not just the single hardest tier."
     }
   end
 

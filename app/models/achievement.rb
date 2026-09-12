@@ -48,4 +48,26 @@ class Achievement < ApplicationRecord
   }.freeze
 
   DIFFICULTY_TIERS_ASCENDING = DIFFICULTY_POINTS.keys.freeze
+
+  # The index (into DIFFICULTY_TIERS_ASCENDING) of the hardest tier this
+  # player has unlocked at least one achievement in, or -1 if they haven't
+  # unlocked anything yet. Shared by both RecommendNextAchievements and
+  # SuggestHarderAchievement so the two can never drift apart on what
+  # "the player's frontier" means. Scoped to the player's own game --
+  # user.achievements is already scoped via User#game, so this needs no
+  # extra game filter of its own.
+  def self.furthest_tier_index_for(user)
+    ascending = DIFFICULTY_TIERS_ASCENDING
+    user.achievements.pluck(:difficulty_tier).filter_map { |tier| ascending.index(tier) }.max || -1
+  end
+
+  # The hardest tier index this player has earned the right to see in
+  # RecommendNextAchievements -- "at least one tier above their proven
+  # frontier". A brand new player (furthest -1, nothing unlocked yet)
+  # still gets ceiling 1 (very_easy+easy), not just very_easy -- keeps a
+  # total-beginner recommendation from being a single flat tier.
+  def self.tier_ceiling_for(user)
+    ascending = DIFFICULTY_TIERS_ASCENDING
+    [ [ furthest_tier_index_for(user) + 1, 1 ].max, ascending.size - 1 ].min
+  end
 end

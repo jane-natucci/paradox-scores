@@ -54,29 +54,49 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
     assert_equal "These build on your progress.", @user.recommended_reason
   end
 
-  test "falls back to the highest-difficulty locked achievements and a generic reason on unparseable output" do
+  test "falls back to one achievement per eligible tier, closest to the frontier first, and a generic reason on unparseable output" do
     # @c is medium-tier, out of reach for a brand new player (see
-    # "excludes tiers..." below), so the fallback only has @a/@b to draw from.
+    # "excludes tiers..." below), so the fallback only has @a/@b to draw from,
+    # one per tier: very_easy (@a) then easy (@b) -- both eligible tiers here.
     call_with_fake_client("not json")
 
     @user.reload
-    assert_equal [ @b.id, @a.id ], @user.recommended_achievement_ids
-    assert_match(/hardest achievements within your reach/, @user.recommended_reason)
+    assert_equal [ @a.id, @b.id ], @user.recommended_achievement_ids
+    assert_match(/near your current frontier/, @user.recommended_reason)
   end
 
   test "falls back when the response is valid JSON but not the expected shape" do
     call_with_fake_client(%(["ACH_A", "ACH_B"]))
 
     @user.reload
-    assert_equal [ @b.id, @a.id ], @user.recommended_achievement_ids
-    assert_match(/hardest achievements within your reach/, @user.recommended_reason)
+    assert_equal [ @a.id, @b.id ], @user.recommended_achievement_ids
+    assert_match(/near your current frontier/, @user.recommended_reason)
   end
 
-  test "ignores hallucinated names not in the locked list" do
+  test "falls back instead of settling for fewer than 3 when a pick is hallucinated but real candidates exist" do
+    # Regression test: a hallucinated (or duplicate) name silently dropping
+    # out of "picks" used to be accepted as-is, so a result could show only
+    # 1-2 achievements instead of 3 even though a real 3rd candidate (@b)
+    # was sitting right there in the pool.
     call_with_fake_client(%({"picks": ["ACH_A", "ACH_MADE_UP"], "why": "Because."}))
 
     @user.reload
-    assert_equal [ @a.id ], @user.recommended_achievement_ids
+    assert_equal [ @a.id, @b.id ].sort, @user.recommended_achievement_ids.sort
+    assert_match(/near your current frontier/, @user.recommended_reason)
+  end
+
+  test "accepts fewer than 3 AI picks when the candidate pool itself only has that many" do
+    # Frontier is insane, so eligible_tiers is hard/very_hard/insane (see
+    # #eligible_tiers) -- @a/@b/@c (very_easy/easy/medium) aren't in it at
+    # all, and only one locked achievement exists in that whole window.
+    unlock_frontier("insane")
+    only_candidate = Achievement.create!(game: "vic3", steam_api_name: "ACH_ONLY", name: "Only", description: "d",
+      global_percent: 3, points: 39, rarity_tier: "red", difficulty_points: 39, difficulty_tier: "hard", synced_at: Time.current)
+
+    call_with_fake_client(%({"picks": ["ACH_ONLY", "ACH_MADE_UP"], "why": "Because."}))
+
+    @user.reload
+    assert_equal [ only_candidate.id ], @user.recommended_achievement_ids
     assert_equal "Because.", @user.recommended_reason
   end
 
@@ -102,17 +122,41 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
     assert_equal 2, fake.call_count
   end
 
-  test "caps each difficulty tier's contribution to the candidate pool, not just the total" do
-    # Unlock an insane-tier achievement first so this player's frontier
-    # makes all 6 tiers eligible -- otherwise tier gating (see "excludes
-    # tiers..." below) would exclude most of them regardless of count.
-    unlock_frontier("insane")
+  test "fallback favors tiers near the player's frontier instead of collapsing to the single hardest one" do
+    # Regression test for a real bug: sorting the whole (already balanced)
+    # candidate pool by points and taking the top 3 always collapsed to the
+    # single hardest eligible tier, since that tier's achievements always
+    # score highest -- defeating the deliberate tier spread #candidate_pool
+    # builds. Frontier is "hard", so eligible_tiers is medium/hard/very_hard
+    # (see #eligible_tiers -- the top 3 tiers up to the ceiling, not
+    # everything from very_easy); 3 very_hard-tier achievements (all
+    # outscoring @a/@b/@c) would, under the old logic, be the ENTIRE result.
+    unlock_frontier("hard")
+    hard = Achievement.create!(game: "vic3", steam_api_name: "ACH_HARD", name: "Hard", description: "d",
+      global_percent: 3, points: 500, rarity_tier: "red", difficulty_points: 500, difficulty_tier: "hard", synced_at: Time.current)
+    very_hard = Achievement.create!(game: "vic3", steam_api_name: "ACH_VERY_HARD", name: "Very Hard", description: "d",
+      global_percent: 1, points: 900, rarity_tier: "violet", difficulty_points: 900, difficulty_tier: "very_hard", synced_at: Time.current)
 
-    # 80 extra very_easy-tier achievements -- far more than one tier's
-    # share (CANDIDATE_LIMIT / 6 tiers = 10) of the pool.
+    call_with_fake_client("not json")
+
+    @user.reload
+    picked_tiers = @user.recommended_achievement_ids.map { |id| Achievement.find(id).difficulty_tier }
+    assert_equal %w[medium hard very_hard], picked_tiers
+    assert_includes @user.recommended_achievement_ids, hard.id
+    assert_includes @user.recommended_achievement_ids, very_hard.id
+  end
+
+  test "caps each difficulty tier's contribution to the candidate pool, not just the total" do
+    # Unlock a hard-tier achievement so eligible_tiers is medium/hard/
+    # very_hard (see #eligible_tiers) -- 3 tiers, so each gets
+    # CANDIDATE_LIMIT / 3 = 20 of the pool.
+    unlock_frontier("hard")
+
+    # 80 extra very_hard-tier achievements -- far more than one tier's
+    # share (20) of the pool.
     (1..80).each do |i|
       Achievement.create!(game: "vic3", steam_api_name: "ACH_EXTRA_#{i}", name: "Extra #{i}", description: "d",
-        global_percent: 50, points: i, rarity_tier: "brown", difficulty_points: i, difficulty_tier: "very_easy", synced_at: Time.current)
+        global_percent: 50, points: i, rarity_tier: "brown", difficulty_points: i, difficulty_tier: "very_hard", synced_at: Time.current)
     end
 
     fake = call_with_fake_client(%({"picks": ["ACH_C"], "why": "Because."}))
@@ -120,20 +164,21 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
     prompt = fake.last_messages.last[:content]
     locked_section = prompt.split("Locked achievements to choose from:").last
     listed = locked_section.scan(/id: (\S+) \| .+? \| .+? \| difficulty: (\S+)/)
-    very_easy_ids = listed.select { |_id, tier| tier == "very_easy" }.map(&:first)
+    very_hard_ids = listed.select { |_id, tier| tier == "very_hard" }.map(&:first)
 
-    assert_equal 10, very_easy_ids.size
-    assert_includes very_easy_ids, "ACH_EXTRA_80" # hardest (highest points) of the very_easy extras
-    assert_not_includes very_easy_ids, "ACH_EXTRA_1" # easiest, correctly excluded
+    assert_equal 20, very_hard_ids.size
+    assert_includes very_hard_ids, "ACH_EXTRA_80" # hardest (highest points) of the very_hard extras
+    assert_not_includes very_hard_ids, "ACH_EXTRA_1" # easiest, correctly excluded
   end
 
-  test "spreads the candidate pool across all difficulty tiers instead of only the hardest one" do
+  test "spreads the candidate pool across all eligible difficulty tiers instead of only the hardest one" do
     # Without balancing, a low-progress player's candidate pool comes back
-    # 100% insane (the hardest tier), since difficulty == points ranking --
-    # leaving the model unable to ever suggest anything "within reach".
-    # Unlocking an insane achievement first makes all 6 tiers eligible, so
-    # this test isolates the balancing behavior from the tier gating below.
-    unlock_frontier("insane")
+    # 100% of whatever's the hardest eligible tier, since difficulty ==
+    # points ranking -- leaving the model unable to ever suggest anything
+    # "within reach". Frontier is "hard", so eligible_tiers is medium/hard/
+    # very_hard (see #eligible_tiers) -- this also confirms very_easy/easy/
+    # insane achievements, though they exist, never reach the prompt at all.
+    unlock_frontier("hard")
 
     %w[very_easy easy medium hard very_hard insane].each do |tier|
       20.times do |i|
@@ -148,7 +193,7 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
     locked_section = prompt.split("Locked achievements to choose from:").last
     tiers_present = locked_section.scan(/difficulty: (\S+)/).flatten.uniq.sort
 
-    assert_equal %w[easy hard insane medium very_easy very_hard], tiers_present
+    assert_equal %w[hard medium very_hard], tiers_present
   end
 
   test "excludes tiers the player hasn't proven they can reach" do
