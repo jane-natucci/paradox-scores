@@ -1,0 +1,6 @@
+<%= @bug_report.user.display_name %> (steam_id <%= @bug_report.user.steam_id %>, game <%= @bug_report.user.game_config[:name] %>) reported a bug:
+
+<%= @bug_report.message %>
+
+Page: <%= @bug_report.page_url.presence || "(not provided)" %>
+Reported at: <%= @bug_report.created_at %>
