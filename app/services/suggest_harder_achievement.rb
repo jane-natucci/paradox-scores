@@ -70,8 +70,16 @@ class SuggestHarderAchievement
       .limit(CANDIDATE_LIMIT)
   end
 
+  # Distinguishes "cleared every achievement in this game, period" from
+  # "just cleared the hardest tier, but easier ones are still sitting
+  # unlocked" -- the former is a genuine completionist milestone and
+  # deserves congratulating, not the same flat "tier exhausted" copy.
   def no_harder_tier_message
-    "You're already being offered achievements from the hardest tier -- there's nothing harder left to suggest."
+    if user.achievement_ids.size >= Achievement.where(game: user.game).count
+      "You've unlocked every achievement in the game -- there's nothing left to chase. Congratulations!"
+    else
+      "You're already being offered achievements from the hardest tier -- there's nothing harder left to suggest."
+    end
   end
 
   def fetch_recommendation(locked)

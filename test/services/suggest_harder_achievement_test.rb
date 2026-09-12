@@ -81,8 +81,12 @@ class SuggestHarderAchievementTest < ActiveSupport::TestCase
     assert_match(/next tier up/, result[:why])
   end
 
-  test "reports there's nothing harder once every achievement in the top tier is unlocked" do
+  test "reports there's nothing harder once every achievement in the top tier is unlocked, if easier ones are still locked" do
     unlock("insane")
+    # An easier achievement the player HASN'T unlocked -- keeps this test
+    # distinct from true 100% completion (see the test below), which gets
+    # different, celebratory copy rather than this flat "tier exhausted" one.
+    create_achievement("easy", name: "ACH_EASY_STILL_LOCKED")
 
     result, fake = call_with_fake_client(%({"picks": ["whatever"], "why": "n/a"}))
 
@@ -90,6 +94,20 @@ class SuggestHarderAchievementTest < ActiveSupport::TestCase
     assert_match(/hardest tier/, result[:why])
     assert_equal 0, fake.call_count
     assert_equal [], @user.reload.harder_achievement_ids
+  end
+
+  test "congratulates the player instead once they've unlocked literally every achievement in this game" do
+    unlock("insane") # the only vic3 achievement that exists in this test's DB
+    # A DIFFERENT game's achievement must not count toward "every achievement" here.
+    Achievement.create!(game: "hoi4", steam_api_name: "ACH_OTHER_GAME", name: "Other Game", description: "d",
+      global_percent: 5, points: 50, rarity_tier: "red", difficulty_points: 50, difficulty_tier: "insane", synced_at: Time.current)
+
+    result, fake = call_with_fake_client(%({"picks": ["whatever"], "why": "n/a"}))
+
+    assert_equal [], result[:ids]
+    assert_match(/unlocked every achievement/, result[:why])
+    assert_no_match(/hardest tier/, result[:why])
+    assert_equal 0, fake.call_count
   end
 
   test "still suggests from the top tier when the player has only unlocked SOME of it, not all" do
