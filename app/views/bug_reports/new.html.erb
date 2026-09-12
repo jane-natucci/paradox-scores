@@ -1,0 +1,17 @@
+<% content_for :title, "Report a bug — #{current_game[:name]} Strength Score" %>
+
+<%= render "shared/header" %>
+
+<div class="max-w-lg mx-auto">
+  <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-4 text-center">Report a bug</h2>
+
+  <%= form_with url: bug_reports_path, method: :post, class: "flex flex-col gap-3" do %>
+    <%= hidden_field_tag :page_url, request.referer %>
+    <%= text_area_tag :bug_report_message, nil,
+          placeholder: "What went wrong?",
+          rows: 5,
+          class: "bg-neutral-900 border border-neutral-800 rounded-lg px-4 py-3 text-neutral-100 placeholder-neutral-600 focus:outline-none focus:border-neutral-600" %>
+    <%= submit_tag "Submit",
+          class: "bg-neutral-100 text-neutral-950 font-semibold rounded-lg px-6 py-3 cursor-pointer hover:bg-white self-center" %>
+  <% end %>
+</div>
