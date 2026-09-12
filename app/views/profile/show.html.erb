@@ -2,12 +2,22 @@
 
 <%= render "shared/header" %>
 
-<div class="flex items-center justify-center gap-3 mb-8">
+<div class="flex items-center justify-center gap-3 mb-2">
   <% if @profile_user.avatar_url.present? %>
     <%= image_tag @profile_user.avatar_url, class: "w-10 h-10 rounded-full", alt: "" %>
   <% end %>
   <span class="font-medium"><%= @profile_user.display_name %></span>
 </div>
+
+<p class="text-center text-sm text-neutral-500 mb-8">
+  <% score_classes = "font-semibold #{rarity_text_class(score_tier(@profile_user.score))}" %>
+  <% if @latest_result %>
+    <%= link_to @profile_user.score, result_path(@latest_result), class: "#{score_classes} hover:underline" %>
+  <% else %>
+    <span class="<%= score_classes %>"><%= @profile_user.score %></span>
+  <% end %>
+  &middot; <%= score_tier_name(@profile_user.score) %> &middot; <%= tier_label(score_tier(@profile_user.score)) %> tier
+</p>
 
 <div class="max-w-3xl mx-auto">
   <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-1 text-center">Achievement Wall</h2>

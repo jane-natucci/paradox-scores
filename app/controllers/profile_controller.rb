@@ -20,6 +20,7 @@ class ProfileController < ApplicationController
     # being viewed -- showing a different game's user here would silently
     # attach the wrong game's wiki links to their achievements.
     @profile_user = User.find_by!(id: params[:id], game: current_game[:slug])
+    @latest_result = Result.where(steam_id: @profile_user.steam_id, game: current_game[:slug]).order(created_at: :desc).first
     @achievements = Achievement.where(game: current_game[:slug])
                                 .order(Arel.sql("COALESCE(difficulty_points, points) DESC"), name: :asc)
     @unlocked_at_by_achievement_id = @profile_user.user_achievements.pluck(:achievement_id, :unlocked_at).to_h

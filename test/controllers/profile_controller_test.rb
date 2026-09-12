@@ -26,6 +26,52 @@ class ProfileControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "shows the user's latest calculated score and tier" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000098", display_name: "ScoredPlayer", score: 1577,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+
+    get profile_path(user)
+
+    assert_response :success
+    assert_match "1577", response.body
+    assert_match ScoreTier.for(user.score)[:name], response.body
+  end
+
+  test "links the score to the user's latest result" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000097", display_name: "ScoreLinkedProfile", score: 777,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    older_result = Result.snapshot(user)
+    older_result.update!(created_at: 2.days.ago)
+    latest_result = Result.snapshot(user)
+
+    get profile_path(user)
+
+    assert_response :success
+    assert_select "a[href=?]", result_path(latest_result), text: "777"
+  end
+
+  test "shows the score as plain text (not a broken link) when the user has no result yet" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000096", display_name: "NoResultYet", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+
+    get profile_path(user)
+
+    assert_response :success
+    assert_match "0", response.body
+  end
+
+  test "does not link to a same-steam_id result from a different game" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000210", display_name: "CrossGamePlayer", score: 42,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    other_game_result = Result.create!(game: "hoi4", steam_id: user.steam_id, display_name: user.display_name,
+      score: 999, tier_key: "gold", tier_name: "Legend", total_achievements_count: 1, unlocked_count: 1)
+
+    get profile_path(user)
+
+    assert_response :success
+    assert_no_match result_path(other_game_result), response.body
+  end
+
   test "404s for a user id that belongs to a different game" do
     other_game_user = User.create!(game: "hoi4", steam_id: "76500000000000200", display_name: "HOI4 Player", score: 0,
                                     recommended_achievement_ids: [], recommendations_source_hash: "x")
