@@ -68,7 +68,7 @@ class SessionsController < ApplicationController
     end
 
     if (match = value.match(%r{\Ahttps?://steamcommunity\.com/id/([^/?#]+)/?(?:\?.*)?\z}i))
-      with_steam_retry(rescuing: [ Steam::JSONError, Steam::UnavailableError, Steam::SteamError ]) do
+      with_steam_retry(rescuing: SteamRetryable::DEFAULT_RESCUE + [ Steam::SteamError ]) do
         Steam::User.vanity_to_steamid(match[1])
       end
     end

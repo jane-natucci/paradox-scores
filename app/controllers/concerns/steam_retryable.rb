@@ -1,6 +1,18 @@
 module SteamRetryable
   extend ActiveSupport::Concern
 
+  # A raw network hiccup (SSL connection reset, etc.), distinct from
+  # Steam's own API-level error classes below -- the steam-api gem's HTTP
+  # calls go through Faraday, and a mid-request connection reset surfaces
+  # as Faraday::ConnectionFailed rather than any Steam:: exception, so
+  # without this it was never being retried at all. Reported live on
+  # eu4.jane.berlin via Sentry: a login crashed with an unhandled
+  # Faraday::ConnectionFailed (wrapping Errno::ECONNRESET) from inside
+  # this very retry helper's own vanity-URL resolution call. Not tied to
+  # any Steam-specific business logic (unlike SteamError below), so it
+  # belongs in the default list.
+  DEFAULT_RESCUE = [ Steam::JSONError, Steam::UnavailableError, Faraday::ConnectionFailed ].freeze
+
   private
 
   # Under load, Steam's API (fronted by Akamai) occasionally hard-denies a
@@ -20,7 +32,7 @@ module SteamRetryable
   # -- a permanent condition retrying can never fix. So callers opt in to
   # retrying SteamError explicitly (see SessionsController#extract_steam_id)
   # rather than it being a blanket default.
-  def with_steam_retry(attempts: 5, rescuing: [ Steam::JSONError, Steam::UnavailableError ])
+  def with_steam_retry(attempts: 5, rescuing: DEFAULT_RESCUE)
     attempts.times do |attempt|
       return yield
     rescue *rescuing

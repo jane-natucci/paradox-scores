@@ -72,6 +72,34 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to result_path(Result.last)
   end
 
+  test "retries a raw Faraday::ConnectionFailed (e.g. an SSL connection reset) and succeeds" do
+    # Regression test: a login on eu4.jane.berlin crashed live with an
+    # unhandled Faraday::ConnectionFailed (wrapping Errno::ECONNRESET) from
+    # a mid-request connection reset -- not one of steam-api's own
+    # exception classes, so it was never being retried at all, and the
+    # visitor saw a raw technical error instead of the same couple of
+    # retries any other transient failure here gets.
+    call_count = 0
+    flaky_summary = lambda do |*|
+      call_count += 1
+      raise Faraday::ConnectionFailed, "Connection reset by peer - SSL_connect" if call_count < 3
+
+      SUMMARY
+    end
+
+    without_sleep(SessionsController) do
+      stub_module_method(Steam::User, :summary, flaky_summary) do
+        stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do
+          post login_path, params: { profile_url: "76500000000000010" }
+        end
+      end
+    end
+
+    assert_equal 3, call_count
+    assert User.exists?(steam_id: "76500000000000010")
+    assert_redirected_to result_path(Result.last)
+  end
+
   test "retries a transient Steam::SteamError resolving a vanity URL and succeeds" do
     call_count = 0
     flaky_vanity = lambda do |*|

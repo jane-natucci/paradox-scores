@@ -16,6 +16,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_match "Newer", response.body
     assert_match "Older", response.body
     assert_operator response.body.index(result_path(newer_result)), :<, response.body.index(result_path(older_result))
+    assert_match "Show all", response.body
+    assert_match results_path, response.body
   end
 
   test "does not show another game's recent results" do

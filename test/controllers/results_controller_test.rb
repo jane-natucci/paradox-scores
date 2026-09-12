@@ -1,6 +1,35 @@
 require "test_helper"
 
 class ResultsControllerTest < ActionDispatch::IntegrationTest
+  test "GET index lists every result for the current game, newest first, without requiring login" do
+    older_user = User.create!(game: "vic3", steam_id: "76500000000000090", display_name: "Older2", score: 100,
+                               recommended_achievement_ids: [], recommendations_source_hash: "x")
+    newer_user = User.create!(game: "vic3", steam_id: "76500000000000091", display_name: "Newer2", score: 200,
+                               recommended_achievement_ids: [], recommendations_source_hash: "x")
+    older_result = Result.snapshot(older_user)
+    older_result.update!(created_at: 1.hour.ago)
+    newer_result = Result.snapshot(newer_user)
+
+    get results_path
+
+    assert_response :success
+    assert_nil session[:user_id]
+    assert_match "Older2", response.body
+    assert_match "Newer2", response.body
+    assert_operator response.body.index(result_path(newer_result)), :<, response.body.index(result_path(older_result))
+  end
+
+  test "GET index does not show another game's results" do
+    other_game_user = User.create!(game: "hoi4", steam_id: "76500000000000092", display_name: "HOI4 Player", score: 100,
+                                    recommended_achievement_ids: [], recommendations_source_hash: "x")
+    Result.snapshot(other_game_user)
+
+    get results_path
+
+    assert_response :success
+    assert_no_match "HOI4 Player", response.body
+  end
+
   test "shows a result without requiring login" do
     user = User.create!(game: "vic3", steam_id: "76500000000000012", display_name: "Public Viewer", score: 3130,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
@@ -12,6 +41,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_nil session[:user_id]
     assert_match "3130", response.body
     assert_match "Public Viewer", response.body
+    assert_select "header a[href=?]", root_path, text: "Victoria 3 Strength Score"
   end
 
   test "404s for an unknown result id" do
