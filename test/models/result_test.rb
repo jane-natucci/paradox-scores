@@ -57,4 +57,40 @@ class ResultTest < ActiveSupport::TestCase
 
     assert_equal "Original Name", result.reload.recommended_achievements.first.name
   end
+
+  test "harder_snapshot/harder_reason are blank until populate_harder! is called" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000031", display_name: "Blank", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+
+    result = Result.snapshot(user)
+
+    assert_empty result.harder_snapshot
+    assert_nil result.harder_reason
+    assert_empty result.harder_achievements
+  end
+
+  test "populate_harder! fills in harder_snapshot/harder_reason after the fact, in the given order" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000032", display_name: "Populated", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+    second = Achievement.create!(game: "vic3", steam_api_name: "ACH_HARDER_2", name: "Second", description: "d", global_percent: 1, points: 90, rarity_tier: "violet", synced_at: Time.current)
+    first = Achievement.create!(game: "vic3", steam_api_name: "ACH_HARDER_1", name: "First", description: "d", global_percent: 3, points: 60, rarity_tier: "red", synced_at: Time.current)
+
+    result.populate_harder!([ first.id, second.id ], "A real step up.")
+
+    assert_equal [ "First", "Second" ], result.reload.harder_achievements.map(&:name)
+    assert_equal "A real step up.", result.harder_reason
+  end
+
+  test "harder_achievements survives the underlying Achievement later being deleted" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000033", display_name: "Survivor", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_HARDER_TEMP", name: "Original Harder Name", global_percent: 1, points: 90, rarity_tier: "violet", synced_at: Time.current)
+
+    result.populate_harder!([ achievement.id ], "Because.")
+    achievement.destroy!
+
+    assert_equal "Original Harder Name", result.reload.harder_achievements.first.name
+  end
 end

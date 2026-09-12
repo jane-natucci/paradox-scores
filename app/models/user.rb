@@ -1,6 +1,7 @@
 class User < ApplicationRecord
   has_many :user_achievements, dependent: :destroy
   has_many :achievements, through: :user_achievements
+  has_many :bug_reports, dependent: :destroy
 
   # The same real Steam account gets a separate row per game it's scored
   # in (see the umbrella-app plan) -- steam_id is only unique within a
@@ -15,6 +16,23 @@ class User < ApplicationRecord
     Achievement.where(id: recommended_achievement_ids)
                .index_by(&:id)
                .values_at(*recommended_achievement_ids)
+               .compact
+  end
+
+  # Live counterpart to Result#harder_achievements -- that one is a frozen
+  # snapshot (fine, since a shared result is meant to stay historical), but
+  # the home page shows this user's current state, so it excludes any pick
+  # they've since unlocked normally rather than showing it as still-to-do.
+  # There's no recompute-on-load for harder_achievement_ids the way
+  # RecommendNextAchievements has for recommended_achievement_ids (asking
+  # "something harder" stays an explicit, user-initiated action), so this
+  # exclusion is the only staleness guard in place.
+  def harder_achievements
+    return Achievement.none if harder_achievement_ids.blank?
+
+    Achievement.where(id: harder_achievement_ids - achievement_ids)
+               .index_by(&:id)
+               .values_at(*harder_achievement_ids)
                .compact
   end
 end

@@ -53,6 +53,25 @@ class Result < ApplicationRecord
     recommended_snapshot.map { |entry| OpenStruct.new(entry) }
   end
 
+  def harder_achievements
+    harder_snapshot.map { |entry| OpenStruct.new(entry) }
+  end
+
+  # Fills in harder_snapshot/harder_reason after the fact -- the only
+  # exception to this model otherwise never being mutated post-creation
+  # (see the class comment). Called once, the first time anyone requests
+  # "something harder" while viewing this specific result (see
+  # ResultsController#harder); harder_snapshot.present? afterward is what
+  # #show checks to decide whether to render them automatically instead of
+  # just the request button.
+  def populate_harder!(achievement_ids, reason)
+    achievements = Achievement.where(id: achievement_ids).index_by(&:id).values_at(*achievement_ids).compact
+    update!(
+      harder_snapshot: achievements.map { |achievement| self.class.send(:achievement_snapshot, achievement) },
+      harder_reason: reason
+    )
+  end
+
   # jsonb round-trips Time as a string, so parse it back for the view's
   # `.strftime` call. A Result built and read within the same process
   # (as in a test that doesn't reload) already holds a real Time, hence

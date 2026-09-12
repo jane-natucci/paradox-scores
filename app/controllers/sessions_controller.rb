@@ -1,4 +1,6 @@
 class SessionsController < ApplicationController
+  include SteamRetryable
+
   def create
     steam_id = extract_steam_id(params[:profile_url].to_s)
 
@@ -53,43 +55,6 @@ class SessionsController < ApplicationController
   end
 
   private
-
-  # Under load, Steam's API (fronted by Akamai) occasionally hard-denies a
-  # request with a non-JSON "Access Denied" page instead of the real
-  # response -- the steam-api gem surfaces that as Steam::JSONError (its
-  # response parser can't find the key it expected in the fallback error
-  # hash it substitutes). This is usually a transient, few-second edge
-  # throttle rather than a sustained block, so a couple of short retries
-  # clears most of them rather than showing every affected visitor an error.
-  #
-  # Steam::SteamError is NOT in the default rescue list, unlike JSONError/
-  # UnavailableError: it's raised by any steam-api call that goes through
-  # check_success, and that covers two genuinely different situations --
-  # vanity_to_steamid raising it is a real transient edge deny (confirmed
-  # live: a real vanity URL that failed once resolved cleanly moments later
-  # with no retry needed), but player_achievements raising it means the
-  # profile's "Game details" privacy setting isn't Public (Steam returns
-  # HTTP 403 + success:false) -- a permanent condition retrying can never
-  # fix. Confirmed live via Sentry after the first version of this method
-  # retried SteamError unconditionally: real players were eating 16-22s of
-  # pure wasted latency on every login attempt because of this. So callers
-  # opt in to retrying SteamError explicitly (see extract_steam_id) rather
-  # than it being a blanket default.
-  #
-  # Bumped 3 -> 5 attempts after confirming live (production logs, Sep 4
-  # ~17:20 UTC) that the denial rate under real traffic is high enough
-  # that 3 attempts still failed for ~75% of logins in a 20-minute window
-  # -- not the "occasional blip" this was first tuned for, an elevated
-  # sustained rate. More attempts costs a genuinely-broken lookup a few
-  # more seconds before giving up; worth it for the success-rate gain.
-  def with_steam_retry(attempts: 5, rescuing: [ Steam::JSONError, Steam::UnavailableError ])
-    attempts.times do |attempt|
-      return yield
-    rescue *rescuing
-      raise if attempt == attempts - 1
-      sleep(1.5 * (attempt + 1))
-    end
-  end
 
   def extract_steam_id(raw_value)
     return if raw_value.blank?

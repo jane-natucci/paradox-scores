@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_05_000005) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_12_070100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -30,6 +30,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_05_000005) do
     t.datetime "synced_at", null: false
     t.datetime "updated_at", null: false
     t.index ["game", "steam_api_name"], name: "index_achievements_on_game_and_steam_api_name", unique: true
+  end
+
+  create_table "bug_reports", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.text "message", null: false
+    t.string "page_url"
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["user_id"], name: "index_bug_reports_on_user_id"
   end
 
   create_table "daily_recommendation_counts", force: :cascade do |t|
@@ -54,6 +63,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_05_000005) do
     t.datetime "created_at", null: false
     t.string "display_name", null: false
     t.string "game", null: false
+    t.text "harder_reason"
+    t.jsonb "harder_snapshot", default: [], null: false
     t.text "recommended_reason"
     t.jsonb "recommended_snapshot", default: [], null: false
     t.integer "score", null: false
@@ -84,6 +95,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_05_000005) do
     t.datetime "created_at", null: false
     t.string "display_name"
     t.string "game", null: false
+    t.integer "harder_achievement_ids", default: [], null: false, array: true
+    t.text "harder_reason"
     t.string "recommendations_source_hash"
     t.integer "recommended_achievement_ids", default: [], null: false, array: true
     t.datetime "recommended_at"
@@ -95,6 +108,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_05_000005) do
     t.index ["game", "steam_id"], name: "index_users_on_game_and_steam_id", unique: true
   end
 
+  add_foreign_key "bug_reports", "users"
   add_foreign_key "user_achievements", "achievements"
   add_foreign_key "user_achievements", "users"
 end

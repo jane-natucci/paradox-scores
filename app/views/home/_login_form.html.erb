@@ -6,10 +6,6 @@
     own difficulty ratings.
   </p>
 
-  <% if flash[:alert] %>
-    <p class="text-red-400 text-sm mb-4"><%= flash[:alert] %></p>
-  <% end %>
-
   <%= form_with url: login_path, method: :post, class: "flex flex-col gap-3 sm:flex-row" do %>
     <%= text_field_tag :profile_url, nil,
           placeholder: "https://steamcommunity.com/id/yourname",

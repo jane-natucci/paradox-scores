@@ -5,4 +5,10 @@
       Graded by wiki achievement difficulty
     </span>
   </div>
+  <% if flash[:notice] %>
+    <p class="text-emerald-400 text-sm mt-3"><%= flash[:notice] %></p>
+  <% end %>
+  <% if flash[:alert] %>
+    <p class="text-red-400 text-sm mt-3"><%= flash[:alert] %></p>
+  <% end %>
 </header>

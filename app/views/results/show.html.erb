@@ -23,15 +23,49 @@
   <p class="text-neutral-500 text-sm mt-3">
     <%= @result.unlocked_count %> of <%= @result.total_achievements_count %> achievements unlocked
     &middot; calculated <%= @result.created_at.strftime("%b %-d, %Y") %>
+    <% if current_user_owns_result?(@result) %>
+      &middot;
+      <%= button_to "Request recalculation", recalculate_result_path(@result), method: :post,
+            class: "text-neutral-500 hover:text-neutral-300 hover:underline bg-transparent p-0 cursor-pointer disabled:opacity-50 disabled:cursor-wait disabled:no-underline inline",
+            data: { turbo_submits_with: "Recalculating…" },
+            form: { class: "inline" } %>
+    <% end %>
   </p>
 </div>
 
 <%= render "home/recommendations", recommended: @result.recommended_achievements,
-      reason: @result.recommended_reason, show_chain_link: false %>
+      reason: @result.recommended_reason, show_chain_link: current_user_owns_result?(@result) %>
+
+<% if @result.harder_reason.present? %>
+  <% if @result.harder_achievements.any? %>
+    <%= render "home/recommendations", recommended: @result.harder_achievements,
+          reason: @result.harder_reason, show_chain_link: current_user_owns_result?(@result), heading: "Something harder" %>
+  <% else %>
+    <%# harder_reason present but no achievements means SuggestHarderAchievement
+        found nothing left to suggest (already at the hardest tier) --
+        home/recommendations renders nothing at all when its list is empty,
+        so that message needs showing here directly instead. %>
+    <div class="text-center mb-16 -mt-10">
+      <p class="text-sm text-neutral-500"><%= @result.harder_reason %></p>
+    </div>
+  <% end %>
+<% elsif current_user_owns_result?(@result) %>
+  <div class="text-center mb-16 -mt-10">
+    <%= button_to "Suggest something harder", harder_result_path(@result), method: :post,
+          class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline bg-transparent p-0 cursor-pointer disabled:opacity-50 disabled:cursor-wait disabled:no-underline",
+          data: { turbo_submits_with: "Thinking of something harder…" },
+          form: { class: "inline" } %>
+    <span class="inline-flex items-center text-[10px] font-semibold tracking-wide text-emerald-400 bg-emerald-400/10 border border-emerald-400/20 rounded-full px-1.5 py-0.5 align-middle ml-1.5">NEW</span>
+  </div>
+<% end %>
 
 <%= render "home/history", history: @result.unlocked_achievements %>
 
 <div class="text-center mt-16 pt-8 border-t border-neutral-800">
   <%= link_to "Calculate your own #{game_name} Strength Score", root_path,
         class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
+  <% if current_user_owns_result?(@result) %>
+    &middot;
+    <%= link_to "Report a bug", new_bug_report_path, class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
+  <% end %>
 </div>

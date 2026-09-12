@@ -7,4 +7,8 @@ Rails.application.routes.draw do
   post "login", to: "sessions#create"
   delete "logout", to: "sessions#destroy"
   get "results/:id", to: "results#show", as: :result
+  post "results/:id/harder", to: "results#harder", as: :harder_result
+  post "results/:id/recalculate", to: "results#recalculate", as: :recalculate_result
+  get "report-bug", to: "bug_reports#new", as: :new_bug_report
+  post "report-bug", to: "bug_reports#create", as: :bug_reports
 end

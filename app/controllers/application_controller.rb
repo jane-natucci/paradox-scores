@@ -7,7 +7,7 @@ class ApplicationController < ActionController::Base
 
   before_action :set_current_game!
 
-  helper_method :current_user, :current_game
+  helper_method :current_user, :current_game, :current_user_owns_result?
 
   private
 
@@ -29,6 +29,14 @@ class ApplicationController < ActionController::Base
 
   def current_user
     @current_user ||= User.find_by(id: session[:user_id], game: current_game[:slug]) if session[:user_id]
+  end
+
+  # Results are public/shareable (see Result's class comment), but actions
+  # that mutate a result on the requester's behalf -- "suggest something
+  # harder" and "request recalculation" -- should only ever be triggerable
+  # by the person the result belongs to, not any visitor who opens the link.
+  def current_user_owns_result?(result)
+    current_user && current_user.steam_id == result.steam_id
   end
 
   # CloudFront's "Managed-AllViewer" origin request policy forwards this

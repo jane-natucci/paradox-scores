@@ -33,4 +33,221 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_match achievement.name, response.body
     assert_no_match "Create a chain for these on jane.berlin/achievements", response.body
   end
+
+  def log_in_as(steam_id, display_name:)
+    stub_module_method(Steam::User, :summary, { "personaname" => display_name }) do
+      stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do
+        post login_path, params: { profile_url: steam_id }
+      end
+    end
+  end
+
+  test "shows a create-chain link to the result's own owner" do
+    steam_id = "76500000000000054"
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "ChainOwner", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_CHAIN", name: "Chain One", description: "d",
+      global_percent: 3, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
+    user.update!(recommended_achievement_ids: [ achievement.id ])
+    result = Result.snapshot(user)
+    log_in_as(steam_id, display_name: "ChainOwner")
+
+    get result_path(result)
+
+    assert_response :success
+    assert_match "Create a chain for these on jane.berlin/achievements", response.body
+  end
+
+  test "shows the button to the result's own owner when harder hasn't been requested yet" do
+    steam_id = "76500000000000034"
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Waiting", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+    log_in_as(steam_id, display_name: "Waiting")
+
+    get result_path(result)
+
+    assert_response :success
+    assert_match "Suggest something harder", response.body
+    assert_no_match "Something harder", response.body
+  end
+
+  test "does not show the button to a visitor who isn't logged in" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000038", display_name: "Waiting2", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+
+    get result_path(result)
+
+    assert_response :success
+    assert_no_match "Suggest something harder", response.body
+  end
+
+  test "does not show the button to a different logged-in user" do
+    owner = User.create!(game: "vic3", steam_id: "76500000000000039", display_name: "Owner", score: 0,
+                          recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(owner)
+    log_in_as("76500000000000044", display_name: "SomeoneElse")
+
+    get result_path(result)
+
+    assert_response :success
+    assert_no_match "Suggest something harder", response.body
+  end
+
+  test "POST harder populates the result's harder achievements and redirects back to it" do
+    steam_id = "76500000000000035"
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Requester", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    # A brand new player's frontier floors at 0 (very_easy), so
+    # harder_tier is "easy", one tier up (see SuggestHarderAchievement#harder_tier).
+    Achievement.create!(game: "vic3", steam_api_name: "ACH_HARDER", name: "Harder One", description: "d",
+      global_percent: 3, points: 10, rarity_tier: "red", difficulty_points: 10, difficulty_tier: "easy", synced_at: Time.current)
+    result = Result.snapshot(user)
+    log_in_as(steam_id, display_name: "Requester")
+
+    post harder_result_path(result)
+
+    assert_redirected_to result_path(result)
+    follow_redirect!
+    assert_match "Something harder", response.body
+    assert_match "Harder One", response.body
+    assert_no_match "Suggest something harder", response.body
+  end
+
+  test "POST harder shows the 'nothing harder' message (not the button again) once the player is already at the top tier" do
+    steam_id = "76500000000000037"
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Maxed", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    top_tier = Achievement.create!(game: "vic3", steam_api_name: "ACH_TOP", name: "Top", description: "d",
+      global_percent: 1, points: 155, rarity_tier: "violet", difficulty_points: 155, difficulty_tier: "insane", synced_at: Time.current)
+    UserAchievement.create!(user: user, achievement: top_tier, unlocked_at: Time.current)
+    result = Result.snapshot(user)
+    log_in_as(steam_id, display_name: "Maxed")
+
+    post harder_result_path(result)
+    follow_redirect!
+
+    assert_response :success
+    assert_match "hardest tier", response.body
+    assert_no_match "Suggest something harder", response.body
+  end
+
+  test "POST harder is a no-op (not a 500) when the underlying user no longer exists" do
+    steam_id = "76500000000000036"
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Gone", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+    log_in_as(steam_id, display_name: "Gone")
+    user.reload.destroy!
+
+    post harder_result_path(result)
+
+    assert_redirected_to result_path(result)
+    assert_empty result.reload.harder_snapshot
+  end
+
+  test "POST harder is a no-op when the visitor isn't logged in as the result's owner" do
+    owner = User.create!(game: "vic3", steam_id: "76500000000000045", display_name: "Owner2", score: 0,
+                          recommended_achievement_ids: [], recommendations_source_hash: "x")
+    Achievement.create!(game: "vic3", steam_api_name: "ACH_HARDER_2", name: "Harder Two", description: "d",
+      global_percent: 3, points: 60, rarity_tier: "red", difficulty_points: 39, difficulty_tier: "medium", synced_at: Time.current)
+    result = Result.snapshot(owner)
+
+    post harder_result_path(result)
+
+    assert_redirected_to result_path(result)
+    assert_empty result.reload.harder_snapshot
+    assert_nil result.reload.harder_reason
+  end
+
+  test "POST harder is a no-op when a different logged-in user tries to trigger it" do
+    owner = User.create!(game: "vic3", steam_id: "76500000000000046", display_name: "Owner3", score: 0,
+                          recommended_achievement_ids: [], recommendations_source_hash: "x")
+    Achievement.create!(game: "vic3", steam_api_name: "ACH_HARDER_3", name: "Harder Three", description: "d",
+      global_percent: 3, points: 60, rarity_tier: "red", difficulty_points: 39, difficulty_tier: "medium", synced_at: Time.current)
+    result = Result.snapshot(owner)
+    log_in_as("76500000000000047", display_name: "SomeoneElse2")
+
+    post harder_result_path(result)
+
+    assert_redirected_to result_path(result)
+    assert_empty result.reload.harder_snapshot
+  end
+
+  test "POST recalculate re-syncs achievements and redirects to a fresh result" do
+    steam_id = "76500000000000048"
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Stale", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_NEW", name: "New One", description: "d",
+      global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
+    log_in_as(steam_id, display_name: "Stale")
+
+    stub_module_method(Steam::UserStats, :player_achievements,
+      { "achievements" => [ { "apiname" => "ACH_NEW", "achieved" => 1, "unlocktime" => Time.current.to_i } ] }) do
+      post recalculate_result_path(result)
+    end
+
+    new_result = Result.last
+    assert_redirected_to result_path(new_result)
+    assert_not_equal result.id, new_result.id
+    assert_equal [ achievement.id ], user.reload.achievement_ids
+    assert_equal 19, user.score
+  end
+
+  test "POST recalculate is a no-op for a visitor who isn't logged in at all" do
+    steam_id = "76500000000000049"
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Anyone", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+
+    post recalculate_result_path(result)
+
+    assert_redirected_to result_path(result)
+    assert_equal 1, Result.count
+  end
+
+  test "POST recalculate is a no-op when a different logged-in user tries to trigger it" do
+    owner = User.create!(game: "vic3", steam_id: "76500000000000052", display_name: "Owner4", score: 0,
+                          recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(owner)
+    log_in_as("76500000000000053", display_name: "SomeoneElse3")
+    count_before = Result.count
+
+    post recalculate_result_path(result)
+
+    assert_redirected_to result_path(result)
+    assert_equal count_before, Result.count
+  end
+
+  test "POST recalculate shows a friendly message when the profile's Game details isn't public" do
+    steam_id = "76500000000000050"
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Private", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+    log_in_as(steam_id, display_name: "Private")
+
+    stub_module_method(Steam::UserStats, :player_achievements, ->(*) { raise Steam::SteamError }) do
+      post recalculate_result_path(result)
+    end
+
+    assert_redirected_to result_path(result)
+    assert_match(/Game details.*Public/, flash[:alert])
+  end
+
+  test "POST recalculate is a no-op (not a 500) when the underlying user no longer exists" do
+    steam_id = "76500000000000051"
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Gone2", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+    log_in_as(steam_id, display_name: "Gone2")
+    user.reload.destroy!
+    count_before = Result.count
+
+    post recalculate_result_path(result)
+
+    assert_redirected_to result_path(result)
+    assert_equal count_before, Result.count
+  end
 end

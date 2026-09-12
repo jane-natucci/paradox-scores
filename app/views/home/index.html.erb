@@ -4,7 +4,14 @@
   <%= render "profile" %>
   <%= render "score" %>
   <%= render "recommendations" %>
+  <% if current_user.harder_reason.present? && current_user.harder_achievements.any? %>
+    <%= render "recommendations", recommended: current_user.harder_achievements,
+          reason: current_user.harder_reason, heading: "Something harder" %>
+  <% end %>
   <%= render "history" %>
+  <div class="text-center mt-4">
+    <%= link_to "Report a bug", new_bug_report_path, class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
+  </div>
 <% else %>
   <%= render "login_form" %>
   <%= render "recent_results" %>
