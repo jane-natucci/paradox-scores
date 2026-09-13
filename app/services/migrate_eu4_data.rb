@@ -123,6 +123,20 @@ class MigrateEu4Data
     end
 
     User.insert_all(rows, unique_by: :index_users_on_game_and_steam_id) if rows.any? && !@dry_run
+
+    # A skipped (already-existing) user still needs their old eu4 id
+    # stamped -- otherwise pre-migration eu4.jane.berlin/profile/N links
+    # for exactly these accounts (the ones real enough to have already
+    # logged into eu4upgrade.jane.berlin during validation) never resolve.
+    # Only legacy_id changes here -- their live-synced data is untouched.
+    unless @dry_run
+      eu4_users.each do |eu4_user|
+        next unless existing_steam_ids.include?(eu4_user.steam_id)
+
+        User.where(game: "eu4", steam_id: eu4_user.steam_id).update_all(legacy_id: eu4_user.id)
+      end
+    end
+
     [ rows.size, existing_steam_ids.size ]
   end
 
