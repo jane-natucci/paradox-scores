@@ -1,0 +1,29 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "SQL Injection",
+      "warning_code": 0,
+      "fingerprint": "031e3c75b2ff6c65b1b3a88736f091729e06527740ea33e4fb5763f00d7a2bce",
+      "check_name": "SQL",
+      "message": "Possible SQL injection",
+      "file": "app/services/rebuild_paradox_scores_from_eu4.rb",
+      "line": 138,
+      "link": "https://brakemanscanner.org/docs/warning_types/sql_injection/",
+      "code": null,
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "RebuildParadoxScoresFromEu4",
+        "method": "bump_sequences_above_eu4"
+      },
+      "user_input": null,
+      "confidence": "Medium",
+      "cwe_id": [
+        89
+      ],
+      "note": "False positive -- the interpolated table name always comes from the fixed literal array %w[achievements users results] in this same method, never from any request/user input. This is a one-off internal ops script (RebuildParadoxScoresFromEu4), not reachable by any controller/route."
+    }
+  ],
+  "updated": "2026-09-13 05:35:00 +0000",
+  "brakeman_version": "8.0.6"
+}

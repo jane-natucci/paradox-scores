@@ -132,9 +132,10 @@ class RebuildParadoxScoresFromEu4
   end
 
   def bump_sequences_above_eu4
+    connection = ActiveRecord::Base.connection
     %w[achievements users results].each do |table|
-      max_id = ActiveRecord::Base.connection.select_value("SELECT COALESCE(MAX(id), 0) FROM #{table}").to_i
-      ActiveRecord::Base.connection.execute("ALTER SEQUENCE #{table}_id_seq RESTART WITH #{max_id + 1}")
+      max_id = connection.select_value("SELECT COALESCE(MAX(id), 0) FROM #{connection.quote_table_name(table)}").to_i
+      connection.execute("ALTER SEQUENCE #{connection.quote_table_name("#{table}_id_seq")} RESTART WITH #{max_id + 1}")
     end
   end
 
