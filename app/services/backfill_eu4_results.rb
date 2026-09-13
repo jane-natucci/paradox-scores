@@ -50,6 +50,10 @@ class BackfillEu4Results
 
       unless @dry_run
         begin
+          # Captured before re-syncing, so this reflects their OWN prior
+          # history, not anything this run creates.
+          previous_result_at = Result.where(steam_id: user.steam_id, game: "eu4").maximum(:created_at)
+
           with_steam_retry { SyncUserSteamAchievements.call(user) }
           # A distinct synthetic "IP" per user, not a shared constant --
           # RecommendationRateLimiter caps at 20 calls/day per IP (an
@@ -58,7 +62,21 @@ class BackfillEu4Results
           # silently fail the rest of the batch. The global daily cap
           # still applies as normal.
           RecommendNextAchievements.call(user, client_ip: "backfill-eu4-#{user.id}")
-          Result.snapshot(user)
+          result = Result.snapshot(user)
+
+          # Backdated rather than left at "now" -- 700+ results all
+          # stamped with this batch's run time would flood the home
+          # page's "recently calculated" feed (top 8 by created_at) with
+          # nothing but this one script, crowding out real activity for
+          # as long as it takes organic traffic to push them out. Anchored
+          # to whatever's actually meaningful for this user: one second
+          # after their own previous result (so this new one still
+          # correctly counts as *their* latest -- ProfileController and
+          # LeaderboardController both pick "latest" by created_at) if
+          # they had one, or when they first tried to log in (their own
+          # account's created_at) if they never did.
+          result.update_columns(created_at: (previous_result_at || user.created_at) + 1.second)
+
           stats[:succeeded] += 1
         rescue Steam::SteamError
           stats[:failed_private_profile] += 1
