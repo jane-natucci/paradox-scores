@@ -131,22 +131,28 @@ class MigrateEu4Data
 
     eu4_user_id_by_steam_id = Eu4User.where(steam_id: @newly_migrated_steam_ids.to_a).pluck(:steam_id, :id).to_h
     eu4_steam_id_by_eu4_user_id = eu4_user_id_by_steam_id.invert
-    new_user_id_by_steam_id = User.where(game: "eu4", steam_id: @newly_migrated_steam_ids.to_a).pluck(:steam_id, :id).to_h
 
-    rows = Eu4UserAchievement.where(user_id: eu4_user_id_by_steam_id.values)
-                              .pluck(:user_id, :achievement_id, :unlocked_at, :created_at, :updated_at)
-                              .filter_map do |eu4_user_id, eu4_achievement_id, unlocked_at, created_at, updated_at|
-      steam_id = eu4_steam_id_by_eu4_user_id[eu4_user_id]
-      new_user_id = new_user_id_by_steam_id[steam_id]
+    # Keyed by steam_id (not the new paradox-scores user_id) deliberately --
+    # in a dry run, migrate_users hasn't actually inserted anything, so
+    # there IS no new user_id to look up yet. Counting here has to work
+    # the same whether or not the insert actually happened.
+    candidates = Eu4UserAchievement.where(user_id: eu4_user_id_by_steam_id.values)
+                                    .pluck(:user_id, :achievement_id, :unlocked_at, :created_at, :updated_at)
+                                    .filter_map do |eu4_user_id, eu4_achievement_id, unlocked_at, created_at, updated_at|
       new_achievement_id = eu4_achievement_id_to_new_id[eu4_achievement_id]
-      next unless new_user_id && new_achievement_id
+      next unless new_achievement_id
 
-      { user_id: new_user_id, achievement_id: new_achievement_id, unlocked_at: unlocked_at,
-        created_at: created_at, updated_at: updated_at }
+      { steam_id: eu4_steam_id_by_eu4_user_id[eu4_user_id], achievement_id: new_achievement_id,
+        unlocked_at: unlocked_at, created_at: created_at, updated_at: updated_at }
     end
 
-    UserAchievement.insert_all(rows, unique_by: :index_user_achievements_on_user_id_and_achievement_id) if rows.any? && !@dry_run
-    rows.size
+    unless @dry_run
+      new_user_id_by_steam_id = User.where(game: "eu4", steam_id: @newly_migrated_steam_ids.to_a).pluck(:steam_id, :id).to_h
+      rows = candidates.map { |row| row.merge(user_id: new_user_id_by_steam_id.fetch(row.delete(:steam_id))) }
+      UserAchievement.insert_all(rows, unique_by: :index_user_achievements_on_user_id_and_achievement_id) if rows.any?
+    end
+
+    candidates.size
   end
 
   def migrate_results
