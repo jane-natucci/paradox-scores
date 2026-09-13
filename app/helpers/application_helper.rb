@@ -116,8 +116,12 @@ module ApplicationHelper
   # there). No login involved: viewing an achievement's info doesn't need it.
   ACHIEVEMENTS_APP_BASE_URL = "https://jane.berlin/achievements"
 
+  # Accepts either a real Achievement (most callers) or a plain hash with a
+  # :steam_api_name key (the leaderboard, which caches plain data instead of
+  # AR objects -- see LeaderboardController).
   def achievements_app_achievement_url(item)
-    "#{ACHIEVEMENTS_APP_BASE_URL}/achievement/#{current_game[:steam_app_id]}/#{item.steam_api_name}"
+    steam_api_name = item.is_a?(Hash) ? item[:steam_api_name] : item.steam_api_name
+    "#{ACHIEVEMENTS_APP_BASE_URL}/achievement/#{current_game[:steam_app_id]}/#{steam_api_name}"
   end
 
   # Logs the visitor in there (by steam_id) and auto-creates a Chain out

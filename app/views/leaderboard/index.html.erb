@@ -10,24 +10,23 @@
     <% @users.each_with_index do |user, index| %>
       <li class="flex items-center gap-3 bg-neutral-900 border border-neutral-800 rounded-lg p-4 min-w-0">
         <span class="w-6 text-center text-sm text-neutral-500 shrink-0"><%= index + 1 %></span>
-        <%= link_to profile_path(user), class: "flex items-center gap-3 min-w-0 hover:opacity-80" do %>
-          <% if user.avatar_url.present? %>
-            <%= image_tag user.avatar_url, class: "w-10 h-10 rounded-full shrink-0", alt: "" %>
+        <%= link_to profile_path(id: user[:id]), class: "flex items-center gap-3 min-w-0 hover:opacity-80" do %>
+          <% if user[:avatar_url].present? %>
+            <%= image_tag user[:avatar_url], class: "w-10 h-10 rounded-full shrink-0", alt: "" %>
           <% end %>
-          <span class="font-medium truncate"><%= user.display_name %></span>
+          <span class="font-medium truncate"><%= user[:display_name] %></span>
         <% end %>
-        <% if (latest_result = @latest_result_by_steam_id[user.steam_id]) %>
-          <%= link_to user.score, result_path(latest_result),
+        <% if (latest_result_id = @latest_result_id_by_steam_id[user[:steam_id]]) %>
+          <%= link_to user[:score], result_path(id: latest_result_id),
                 class: "ml-auto text-sm text-neutral-400 shrink-0 tabular-nums hover:text-neutral-300 hover:underline" %>
         <% else %>
-          <span class="ml-auto text-sm text-neutral-400 shrink-0 tabular-nums"><%= user.score %></span>
+          <span class="ml-auto text-sm text-neutral-400 shrink-0 tabular-nums"><%= user[:score] %></span>
         <% end %>
         <div class="flex items-center gap-1.5 shrink-0">
-          <% (@recent_unlocks_by_user_id[user.id] || []).each do |unlock| %>
-            <% achievement = unlock.achievement %>
-            <% if achievement.icon_url.present? %>
-              <%= link_to achievements_app_achievement_url(achievement), target: "_blank", rel: "noopener", title: achievement.name do %>
-                <%= image_tag achievement.icon_url, class: "w-8 h-8 rounded", alt: achievement.name %>
+          <% (@recent_unlocks_by_user_id[user[:id]] || []).each do |unlock| %>
+            <% if unlock[:icon_url].present? %>
+              <%= link_to achievements_app_achievement_url(unlock), target: "_blank", rel: "noopener", title: unlock[:name] do %>
+                <%= image_tag unlock[:icon_url], class: "w-8 h-8 rounded", alt: unlock[:name] %>
               <% end %>
             <% end %>
           <% end %>
