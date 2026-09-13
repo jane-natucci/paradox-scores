@@ -24,6 +24,16 @@ class LeaderboardControllerTest < ActionDispatch::IntegrationTest
     assert_operator response.body.index("Higher"), :<, response.body.index("Lower")
   end
 
+  test "excludes users with no score yet" do
+    User.create!(game: "vic3", steam_id: "76500000000000320", display_name: "NoScoreYet", score: 0,
+                 recommended_achievement_ids: [], recommendations_source_hash: "x")
+
+    get leaderboard_path
+
+    assert_response :success
+    assert_no_match "NoScoreYet", response.body
+  end
+
   test "does not show another game's users on the leaderboard" do
     User.create!(game: "hoi4", steam_id: "76500000000000302", display_name: "HOI4 Leader", score: 999,
                  recommended_achievement_ids: [], recommendations_source_hash: "x")
@@ -63,6 +73,16 @@ class LeaderboardControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", result_path(result), text: "777"
   end
 
+  test "links each row's name/avatar to that user's profile" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000321", display_name: "Linked", score: 500,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+
+    get leaderboard_path
+
+    assert_response :success
+    assert_select "a[href=?]", profile_path(user), text: /Linked/
+  end
+
   test "shows only the user's own recent unlocks, capped at 5" do
     user = User.create!(game: "vic3", steam_id: "76500000000000306", display_name: "Unlocker", score: 60,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
@@ -77,6 +97,65 @@ class LeaderboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     doc = Nokogiri::HTML::Document.parse(response.body)
     assert_equal 5, doc.css("img[alt^='Unlock ']").length
+  end
+
+  test "caches the leaderboard -- a newly qualifying user doesn't show up until the cache expires" do
+    with_real_cache do
+      User.create!(game: "vic3", steam_id: "76500000000000308", display_name: "First", score: 100,
+                   recommended_achievement_ids: [], recommendations_source_hash: "x")
+      get leaderboard_path
+      assert_match "First", response.body
+
+      User.create!(game: "vic3", steam_id: "76500000000000309", display_name: "SecondLater", score: 200,
+                   recommended_achievement_ids: [], recommendations_source_hash: "x")
+      get leaderboard_path
+      assert_no_match "SecondLater", response.body
+
+      travel LeaderboardController::CACHE_EXPIRY + 1.second do
+        get leaderboard_path
+        assert_match "SecondLater", response.body
+      end
+    end
+  end
+
+  test "is linked from the home page for eu4 but not other games, logged out" do
+    eu4_user = User.create!(game: "eu4", steam_id: "76500000000000310", display_name: "Someone", score: 100,
+                             recommended_achievement_ids: [], recommendations_source_hash: "x")
+    Result.snapshot(eu4_user)
+
+    get root_path, headers: { "HOST" => "eu4.example.com" }
+    assert_response :success
+    assert_match leaderboard_path, response.body
+
+    vic3_user = User.create!(game: "vic3", steam_id: "76500000000000311", display_name: "SomeoneElse", score: 100,
+                              recommended_achievement_ids: [], recommendations_source_hash: "x")
+    Result.snapshot(vic3_user)
+
+    get root_path # request host defaults to vic3.example.com
+    assert_response :success
+    assert_no_match leaderboard_path, response.body
+  end
+
+  test "is linked from the home page for eu4 but not other games, logged in" do
+    stub_module_method(Steam::User, :summary, { "personaname" => "Tester" }) do
+      stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do
+        post login_path, params: { profile_url: "76500000000000312" }, headers: { "HOST" => "eu4.example.com" }
+      end
+    end
+
+    get root_path, headers: { "HOST" => "eu4.example.com" }
+    assert_response :success
+    assert_match leaderboard_path, response.body
+
+    stub_module_method(Steam::User, :summary, { "personaname" => "Tester2" }) do
+      stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do
+        post login_path, params: { profile_url: "76500000000000313" } # vic3.example.com
+      end
+    end
+
+    get root_path
+    assert_response :success
+    assert_no_match leaderboard_path, response.body
   end
 
   test "does not show another game's recent unlocks" do

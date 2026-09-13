@@ -6,8 +6,11 @@ class RecommendNextAchievements
   # (eligible-tier gating, fallback behavior, etc). It's folded into
   # #source_hash below, so an existing player whose unlocked set hasn't
   # changed still gets recomputed once under the new logic instead of
-  # forever reusing a stale pre-fix recommendation.
-  ALGORITHM_VERSION = 1
+  # forever reusing a stale pre-fix recommendation. Matches eu4's own
+  # version -- the tier-trimming fix that earned eu4's bump to 2 was
+  # already baked into this file from the start, not a later patch, but
+  # bumping to match keeps the two in sync going forward.
+  ALGORITHM_VERSION = 2
 
   MODEL = "gpt-5-mini"
   # A game's full achievement list can run several hundred entries;
