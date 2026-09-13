@@ -14,4 +14,5 @@ Rails.application.routes.draw do
   post "report-bug", to: "bug_reports#create", as: :bug_reports
 
   get "profile/:id", to: "profile#show", as: :profile
+  get "leaderboard", to: "leaderboard#index", as: :leaderboard
 end
