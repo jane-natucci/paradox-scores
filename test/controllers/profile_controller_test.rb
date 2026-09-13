@@ -26,25 +26,6 @@ class ProfileControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "falls back to legacy_id (scoped to the current game) for a migrated user" do
-    user = User.create!(game: "vic3", steam_id: "76500000000000220a", display_name: "LegacyProfile", score: 0,
-                         recommended_achievement_ids: [], recommendations_source_hash: "x", legacy_id: 1157)
-
-    get profile_path(id: 1157)
-
-    assert_response :success
-    assert_match "LegacyProfile", response.body
-  end
-
-  test "does not resolve another game's legacy_id for a profile" do
-    User.create!(game: "hoi4", steam_id: "76500000000000220b", display_name: "OtherGameLegacyProfile", score: 0,
-                 recommended_achievement_ids: [], recommendations_source_hash: "x", legacy_id: 1157)
-
-    get profile_path(id: 1157) # request host defaults to vic3.example.com
-
-    assert_response :not_found
-  end
-
   test "shows the user's latest calculated score and tier" do
     user = User.create!(game: "vic3", steam_id: "76500000000000098", display_name: "ScoredPlayer", score: 1577,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")

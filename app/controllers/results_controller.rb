@@ -6,12 +6,7 @@ class ResultsController < ApplicationController
   end
 
   def show
-    # Falls back to legacy_id for a migrated eu4 result whose old id
-    # collides with an unrelated row already using that same number in
-    # this shared, multi-game table -- keeps pre-migration
-    # eu4.jane.berlin/results/N links resolving to the exact row they
-    # always did, with no redirect (see MigrateEu4Data).
-    @result = Result.find_by(id: params[:id]) || Result.find_by!(game: current_game[:slug], legacy_id: params[:id])
+    @result = Result.find(params[:id])
     # The user this result was snapshotted from may since have been
     # deleted (Result rows are permanent, independent of User) -- in that
     # case there's simply no profile to link the header's name/avatar to.
