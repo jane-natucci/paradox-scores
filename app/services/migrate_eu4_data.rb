@@ -21,6 +21,8 @@
 # re-run won't retry those specific unlocks (the user already exists, so
 # they're skipped) -- acceptable for a one-off, supervised migration.
 class MigrateEu4Data
+  BATCH_SIZE = 5_000
+
   # Connection deliberately NOT established at class-body load time --
   # production eager-loads every app/services file at boot
   # (config.eager_load = true), so an ENV.fetch here (no default, and
@@ -163,7 +165,12 @@ class MigrateEu4Data
     unless @dry_run
       new_user_id_by_steam_id = User.where(game: "eu4", steam_id: @newly_migrated_steam_ids.to_a).pluck(:steam_id, :id).to_h
       rows = candidates.map { |row| row.merge(user_id: new_user_id_by_steam_id.fetch(row.delete(:steam_id))) }
-      UserAchievement.insert_all(rows, unique_by: :index_user_achievements_on_user_id_and_achievement_id) if rows.any?
+      # One insert_all for the full ~130k-row batch built a single giant SQL
+      # statement that hammered this memory-constrained host hard enough to
+      # make it briefly unresponsive -- chunk it instead.
+      rows.each_slice(BATCH_SIZE) do |batch|
+        UserAchievement.insert_all(batch, unique_by: :index_user_achievements_on_user_id_and_achievement_id)
+      end
     end
 
     candidates.size
