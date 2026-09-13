@@ -43,6 +43,9 @@
         <div class="achievement-tooltip absolute z-10 bottom-full left-1/2 mb-2 w-56 bg-neutral-900 border border-neutral-700 rounded-lg p-3 text-xs shadow-lg"
              data-achievement-tooltip-target="popup">
           <p class="font-medium text-neutral-200 mb-1"><%= achievement.name %></p>
+          <% if achievement.description.present? %>
+            <p class="text-neutral-400 mb-1"><%= achievement.description %></p>
+          <% end %>
           <p class="uppercase <%= achievement_tier_class(achievement) %>">
             <%= achievement_tier_label(achievement) %> &middot; +<%= achievement_points(achievement) %>
           </p>

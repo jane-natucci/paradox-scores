@@ -190,6 +190,19 @@ class ProfileControllerTest < ActionDispatch::IntegrationTest
     assert_match "SomeoneElse", response.body
   end
 
+  test "the tooltip shows the achievement's requirements (Steam's own description)" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000113", display_name: "Waller11", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    Achievement.create!(game: "vic3", steam_api_name: "ACH_DESC", name: "Described One",
+      description: "Win a war against a country with a bigger army.",
+      global_percent: 10, points: 10, rarity_tier: "green", synced_at: Time.current, icon_url: "http://example.com/icon.png")
+
+    get profile_path(user)
+
+    assert_response :success
+    assert_match "Win a war against a country with a bigger army.", response.body
+  end
+
   test "the tooltip shows how many registered users of this game (out of the total) have unlocked it" do
     with_real_cache do
       owner = User.create!(game: "vic3", steam_id: "76500000000000109", display_name: "Waller8", score: 0,
