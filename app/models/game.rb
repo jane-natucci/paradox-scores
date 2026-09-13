@@ -19,7 +19,8 @@ class Game
     # live at eu4.jane.berlin -- that's the separate, standalone app below
     # (see EU4_SIBLING) until the real cutover happens. Do not merge the two.
     { slug: "eu4", steam_app_id: 236_850, name: "Europa Universalis IV",
-      wiki_achievements_url: "https://eu4.paradoxwikis.com/Achievements" }
+      wiki_achievements_url: "https://eu4.paradoxwikis.com/Achievements",
+      short_name: "EU4" }
   ].freeze
 
   # Games with a real subdomain/cert/CloudFront alias provisioned -- ck2 is

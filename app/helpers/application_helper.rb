@@ -96,6 +96,14 @@ module ApplicationHelper
   # with no difficulty data (pre-migration Result snapshots, or a game
   # whose data hasn't been backfilled yet), since there's nothing to
   # point at.
+  # "EU4" rather than "Europa Universalis IV" in titles/headings/badges --
+  # matches eu4.jane.berlin's own long-established copy exactly (it has
+  # real users/Reddit threads that already know it by that name). No other
+  # game has a short_name, so this is a no-op for them.
+  def brand_name
+    current_game[:short_name] || current_game[:name]
+  end
+
   def wiki_difficulty_url(item)
     return unless item.difficulty_tier
 

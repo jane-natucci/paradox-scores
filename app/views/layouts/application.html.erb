@@ -2,14 +2,14 @@
 <html>
   <head>
     <% game_name = current_game[:name] %>
-    <% page_title = content_for(:title) || "#{game_name} Strength Score — Calculate Your #{game_name} Rank" %>
+    <% page_title = content_for(:title) || "#{brand_name} Strength Score — Calculate Your #{game_name} Rank" %>
     <% page_description = content_for(:description) || "Calculate your #{game_name} rank: a strength score built from how hard each of your #{game_name} Steam achievements actually is, per the wiki's own difficulty ratings, plus the best achievements to boost it next." %>
     <% page_url = content_for(:url) || "https://#{current_game[:slug]}.jane.berlin" %>
 
     <title><%= page_title %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="<%= game_name %> Strength Score">
+    <meta name="application-name" content="<%= brand_name %> Strength Score">
     <meta name="mobile-web-app-capable" content="yes">
 
     <meta name="description" content="<%= page_description %>">
@@ -21,7 +21,7 @@
     <meta property="og:description" content="<%= page_description %>">
     <meta property="og:type" content="website">
     <meta property="og:url" content="<%= page_url %>">
-    <meta property="og:site_name" content="<%= game_name %> Strength Score">
+    <meta property="og:site_name" content="<%= brand_name %> Strength Score">
     <meta property="og:image" content="https://<%= current_game[:slug] %>.jane.berlin/icon.png">
     <meta property="og:image:width" content="512">
     <meta property="og:image:height" content="512">
@@ -35,7 +35,7 @@
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        "name": "<%= game_name %> Strength Score",
+        "name": "<%= brand_name %> Strength Score",
         "url": "<%= "https://#{current_game[:slug]}.jane.berlin" %>",
         "image": "<%= "https://#{current_game[:slug]}.jane.berlin/icon.png" %>",
         "description": "Calculate your <%= game_name %> rank: a strength score built from how hard each of your <%= game_name %> Steam achievements actually is.",
