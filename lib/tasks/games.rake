@@ -12,4 +12,11 @@ namespace :games do
   task :assign_difficulty, [ :slug ] => :environment do |_t, args|
     each_game(args[:slug]).each { |game| AssignAchievementDifficulty.call(game) }
   end
+
+  desc "One-off migration of eu4's real historical data into this app as game: \"eu4\" (idempotent, safe to re-run -- see MigrateEu4Data). Needs EU4_DB_HOST/EU4_DB_PORT/EU4_DB_NAME/EU4_DB_USER/EU4_DB_PASSWORD env vars pointing at eu4's own database. Defaults to a dry run (no writes); pass dry_run=false to actually write."
+  task :migrate_eu4_data, [ :dry_run ] => :environment do |_t, args|
+    dry_run = args[:dry_run] != "false"
+    puts "Running with dry_run=#{dry_run}"
+    puts MigrateEu4Data.call(dry_run: dry_run).inspect
+  end
 end

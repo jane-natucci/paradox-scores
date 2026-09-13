@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_12_070100) do
+ActiveRecord::Schema[8.1].define(version: 2026_09_13_043301) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -65,6 +65,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_12_070100) do
     t.string "game", null: false
     t.text "harder_reason"
     t.jsonb "harder_snapshot", default: [], null: false
+    t.integer "legacy_id"
     t.text "recommended_reason"
     t.jsonb "recommended_snapshot", default: [], null: false
     t.integer "score", null: false
@@ -76,6 +77,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_12_070100) do
     t.jsonb "unlocked_snapshot", default: [], null: false
     t.datetime "updated_at", null: false
     t.index ["created_at"], name: "index_results_on_created_at"
+    t.index ["game", "legacy_id"], name: "index_results_on_game_and_legacy_id", unique: true, where: "(legacy_id IS NOT NULL)"
     t.index ["steam_id"], name: "index_results_on_steam_id"
   end
 
@@ -97,6 +99,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_12_070100) do
     t.string "game", null: false
     t.integer "harder_achievement_ids", default: [], null: false, array: true
     t.text "harder_reason"
+    t.integer "legacy_id"
     t.string "recommendations_source_hash"
     t.integer "recommended_achievement_ids", default: [], null: false, array: true
     t.datetime "recommended_at"
@@ -105,6 +108,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_12_070100) do
     t.string "steam_id", null: false
     t.datetime "synced_at"
     t.datetime "updated_at", null: false
+    t.index ["game", "legacy_id"], name: "index_users_on_game_and_legacy_id", unique: true, where: "(legacy_id IS NOT NULL)"
     t.index ["game", "steam_id"], name: "index_users_on_game_and_steam_id", unique: true
   end
 

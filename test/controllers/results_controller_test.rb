@@ -50,6 +50,29 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "falls back to legacy_id (scoped to the current game) for a migrated result" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000200a", display_name: "LegacyLinked", score: 100,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    legacy_result = Result.snapshot(user)
+    legacy_result.update!(legacy_id: 1003)
+
+    get result_path(id: 1003)
+
+    assert_response :success
+    assert_match "LegacyLinked", response.body
+  end
+
+  test "does not resolve another game's legacy_id" do
+    user = User.create!(game: "hoi4", steam_id: "76500000000000200b", display_name: "OtherGameLegacy", score: 100,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    other_game_result = Result.snapshot(user)
+    other_game_result.update!(legacy_id: 1003)
+
+    get result_path(id: 1003) # request host defaults to vic3.example.com
+
+    assert_response :not_found
+  end
+
   test "shows the header avatar/name as a link to that user's profile, even to a logged-out visitor" do
     user = User.create!(game: "vic3", steam_id: "76500000000000093", display_name: "AnyViewer2", score: 100,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
