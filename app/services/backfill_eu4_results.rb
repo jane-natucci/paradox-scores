@@ -37,9 +37,11 @@ class BackfillEu4Results
   end
 
   def call
+    # No explicit .order needed -- find_each below already iterates in
+    # ascending primary-key order by default (and ignores/warns on a
+    # redundant custom order anyway).
     users = User.where(game: "eu4")
                  .where("synced_at IS NULL OR synced_at < ?", DIFFICULTY_SCORING_CUTOFF)
-                 .order(:id)
 
     stats = { attempted: 0, succeeded: 0, failed_private_profile: 0, failed_other: 0 }
 
