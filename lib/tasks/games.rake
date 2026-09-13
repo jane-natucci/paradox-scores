@@ -19,4 +19,9 @@ namespace :games do
     puts "Running with dry_run=#{dry_run}"
     puts MigrateEu4Data.call(dry_run: dry_run).inspect
   end
+
+  desc "DESTRUCTIVE, one-off: truncates achievements/users/user_achievements/results for EVERY game and rebuilds from scratch so eu4's ids match its own app exactly, then re-syncs and re-inserts vic3/hoi4/ck3/eu5's (small) existing data with new ids -- see RebuildParadoxScoresFromEu4. Needs the same EU4_DB_* env vars as migrate_eu4_data. NOT idempotent -- run once."
+  task :rebuild_from_eu4, [] => :environment do
+    puts RebuildParadoxScoresFromEu4.call.inspect
+  end
 end
