@@ -15,9 +15,10 @@ class Game
       wiki_achievements_url: "https://ck2.paradoxwikis.com/Achievements" },
     { slug: "eu5", steam_app_id: 3_450_310, name: "Europa Universalis V",
       wiki_achievements_url: "https://eu5.paradoxwikis.com/Achievements" },
-    # Tested at eu4upgrade.jane.berlin via SUBDOMAIN_ALIASES below, not yet
-    # live at eu4.jane.berlin -- that's the separate, standalone app below
-    # (see EU4_SIBLING) until the real cutover happens. Do not merge the two.
+    # Live at eu4.jane.berlin (real cutover complete) -- eu4upgrade.jane.berlin
+    # (see SUBDOMAIN_ALIASES below) was the throwaway staging subdomain used
+    # to validate this before the cutover; safe to retire once confirmed
+    # stable for a while.
     { slug: "eu4", steam_app_id: 236_850, name: "Europa Universalis IV",
       wiki_achievements_url: "https://eu4.paradoxwikis.com/Achievements",
       short_name: "EU4" }
@@ -26,18 +27,9 @@ class Game
   # Games with a real subdomain/cert/CloudFront alias provisioned -- ck2 is
   # registered above (inert config) but not live yet, so it's left out of
   # any "also available for" cross-linking until its own infra/data exists.
-  # "eu4" is deliberately excluded too: it's only live at the throwaway
-  # eu4upgrade.jane.berlin test subdomain so far, not validated for the
-  # cross-linking footer yet.
-  LIVE_SLUGS = %w[vic3 hoi4 ck3 eu5].freeze
-
-  # EU4's real, actively-trafficked app lives in its own separate repo/
-  # process rather than as this Game::ALL "eu4" entry -- included in the
-  # cross-linking footer (see the layout) as its own standalone sibling,
-  # not part of the ALL/live distinction above. Must not be confused with
-  # the Game::ALL "eu4" entry above, which is the in-progress paradox-scores
-  # port tested at eu4upgrade.jane.berlin.
-  EU4_SIBLING = { slug: "eu4", name: "Europa Universalis IV" }.freeze
+  # "eu4" joined this list once the real eu4.jane.berlin cutover completed
+  # (it's the same app now, no longer a separate standalone sibling).
+  LIVE_SLUGS = %w[vic3 hoi4 ck3 eu5 eu4].freeze
 
   # TEMPORARY, remove once eu4upgrade.jane.berlin is retired at real cutover:
   # lets the test subdomain resolve to the real "eu4" slug without that slug

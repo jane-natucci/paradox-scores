@@ -60,7 +60,7 @@
     <main class="container mx-auto max-w-2xl px-5 py-16">
       <%= yield %>
 
-      <% other_live_games = Game.live.reject { |game| game[:slug] == current_game[:slug] } + [ Game::EU4_SIBLING ] %>
+      <% other_live_games = Game.live.reject { |game| game[:slug] == current_game[:slug] } %>
       <% if other_live_games.any? %>
         <div class="mt-16 pt-8 border-t border-neutral-900 text-xs text-neutral-500">
           <span class="block mb-2">Now also available for:</span>
