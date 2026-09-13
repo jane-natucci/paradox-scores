@@ -17,4 +17,11 @@ namespace :games do
   task :rebuild_from_eu4, [] => :environment do
     puts RebuildParadoxScoresFromEu4.call.inspect
   end
+
+  desc "One-off: syncs+snapshots every eu4 user who never completed a sync or whose score predates the difficulty-scoring cutover (see BackfillEu4Results). Real Steam/OpenAI calls, ~2s/user -- safe to re-run (only ever touches users still matching the criteria). Defaults to a dry run (count only); pass dry_run=false to actually run it."
+  task :backfill_eu4_results, [ :dry_run ] => :environment do |_t, args|
+    dry_run = args[:dry_run] != "false"
+    puts "Running with dry_run=#{dry_run}"
+    puts BackfillEu4Results.call(dry_run: dry_run).inspect
+  end
 end
