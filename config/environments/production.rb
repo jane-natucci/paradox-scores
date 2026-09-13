@@ -52,28 +52,6 @@ Rails.application.configure do
   # No background jobs or cross-request caching in this app — defaults (in-process
   # memory store, :async job adapter) are fine for a single-server, single-process app.
 
-  # Bug-report notifications (see BugReport#after_create_commit) go out via
-  # deliver_later on the in-process :async adapter, so a delivery failure here
-  # never affects the request that created the report -- it just means the
-  # notification silently doesn't arrive.
-  config.action_mailer.raise_delivery_errors = false
-
-  # Set host to be used by links generated in mailer templates. Not
-  # actually used for anything mailer-side today -- the bug report mailer
-  # includes the game name/page_url as plain text rather than a route
-  # helper, since this app has no single home domain (one per game
-  # subdomain) -- but Action Mailer requires this be set to something.
-  config.action_mailer.default_url_options = { host: "jane.berlin" }
-
-  # Local-only relay on the host (see ansible/cool-fish.yml's postfix setup)
-  # that delivers to ec2-user's own mailbox -- reachable at the docker0
-  # bridge gateway, not localhost, since that's the container's own loopback.
-  config.action_mailer.smtp_settings = {
-    address: ENV.fetch("BUG_REPORT_SMTP_ADDRESS", "172.17.0.1"),
-    port: 25,
-    enable_starttls_auto: false
-  }
-
   # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
   # the I18n.default_locale when a translation cannot be found).
   config.i18n.fallbacks = true
