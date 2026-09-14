@@ -67,8 +67,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
-    assert_match "Create a chain for these on jane.berlin/achievements", response.body
-    assert_match "https://jane.berlin/achievements/login/steam_id?", response.body
+    assert_match "Create a chain for these on achievements.jane.berlin", response.body
+    assert_match "https://achievements.jane.berlin/login/steam_id?", response.body
     assert_match "steam_app_id=529340", response.body
   end
 end

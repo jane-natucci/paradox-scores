@@ -110,11 +110,11 @@ module ApplicationHelper
     "#{current_game[:wiki_achievements_url]}##{item.name.tr(" ", "_")}"
   end
 
-  # A plain public link to this achievement's page on jane.berlin/achievements
+  # A plain public link to this achievement's page on achievements.jane.berlin
   # -- resolved by steam_app_id + steam_api_name, the only identifiers that
   # app's database and this one agree on (see AchievementsController#by_steam_api_name
   # there). No login involved: viewing an achievement's info doesn't need it.
-  ACHIEVEMENTS_APP_BASE_URL = "https://jane.berlin/achievements"
+  ACHIEVEMENTS_APP_BASE_URL = "https://achievements.jane.berlin"
 
   # Accepts either a real Achievement (most callers) or a plain hash with a
   # :steam_api_name key (the leaderboard, which caches plain data instead of

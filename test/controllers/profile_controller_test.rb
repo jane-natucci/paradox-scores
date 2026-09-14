@@ -137,7 +137,7 @@ class ProfileControllerTest < ActionDispatch::IntegrationTest
     get profile_path(user)
 
     assert_response :success
-    assert_match "https://jane.berlin/achievements/achievement/#{Game.find_by_slug!("vic3")[:steam_app_id]}/ACH_LINKED", response.body
+    assert_match "https://achievements.jane.berlin/achievement/#{Game.find_by_slug!("vic3")[:steam_app_id]}/ACH_LINKED", response.body
   end
 
   test "the tooltip shows tier, unlock date, and a wiki link" do

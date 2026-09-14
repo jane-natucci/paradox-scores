@@ -97,7 +97,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match achievement.name, response.body
-    assert_no_match "Create a chain for these on jane.berlin/achievements", response.body
+    assert_no_match "Create a chain for these on achievements.jane.berlin", response.body
   end
 
   def log_in_as(steam_id, display_name:)
@@ -121,7 +121,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     get result_path(result)
 
     assert_response :success
-    assert_match "Create a chain for these on jane.berlin/achievements", response.body
+    assert_match "Create a chain for these on achievements.jane.berlin", response.body
   end
 
   test "shows the button to the result's own owner when harder hasn't been requested yet" do
