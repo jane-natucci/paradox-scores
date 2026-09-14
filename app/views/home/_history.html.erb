@@ -8,7 +8,7 @@
         <% wiki_url = wiki_difficulty_url(item) %>
         <li class="flex items-center gap-3 py-3">
           <% if item.icon_url.present? %>
-            <%= link_to image_tag(item.icon_url, class: "w-8 h-8 rounded", alt: ""),
+            <%= link_to image_tag(item.icon_url, class: "w-8 h-8 rounded", alt: "", onerror: achievement_icon_onerror),
                   achievement_url, target: "_blank", rel: "noopener", class: "shrink-0" %>
           <% end %>
           <%= link_to item.name, achievement_url, target: "_blank", rel: "noopener",

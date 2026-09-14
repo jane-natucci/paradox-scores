@@ -122,8 +122,8 @@ class ProfileControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     doc = Nokogiri::HTML::Document.parse(response.body)
-    unlocked_img = doc.at_css("img[alt='Unlocked One']")
-    locked_img = doc.at_css("img[alt='Locked One']")
+    unlocked_img = doc.at_css("img[src='http://example.com/unlocked.png']")
+    locked_img = doc.at_css("img[src='http://example.com/locked.png']")
     assert_no_match(/grayscale/, unlocked_img["class"])
     assert_match(/grayscale/, locked_img["class"])
   end

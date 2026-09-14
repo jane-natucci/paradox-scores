@@ -34,7 +34,7 @@
            data-action="mouseenter->achievement-tooltip#show mouseleave->achievement-tooltip#hide">
         <% if achievement.icon_url.present? %>
           <%= link_to achievements_app_achievement_url(achievement), target: "_blank", rel: "noopener", class: "block" do %>
-            <%= image_tag achievement.icon_url, class: "w-full aspect-square rounded #{unlocked ? "" : "grayscale opacity-40"}", alt: achievement.name %>
+            <%= image_tag achievement.icon_url, class: "w-full aspect-square rounded #{unlocked ? "" : "grayscale opacity-40"}", alt: "", onerror: achievement_icon_onerror %>
           <% end %>
         <% else %>
           <div class="w-full aspect-square rounded bg-neutral-900 border border-neutral-800"></div>

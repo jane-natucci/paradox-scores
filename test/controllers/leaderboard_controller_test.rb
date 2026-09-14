@@ -96,7 +96,7 @@ class LeaderboardControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     doc = Nokogiri::HTML::Document.parse(response.body)
-    assert_equal 5, doc.css("img[alt^='Unlock ']").length
+    assert_equal 5, doc.css("a[title^='Unlock '] img").length
   end
 
   test "caches the leaderboard -- a newly qualifying user doesn't show up until the cache expires" do

@@ -27,6 +27,17 @@ module ApplicationHelper
     "gold" => "shadow-amber-300/50"
   }.freeze
 
+  # Defense-in-depth for an icon_url that's present but dead -- despite
+  # SyncGameAchievements rewriting Steam's icon URLs off their retired CDN
+  # domain, Steam's own API occasionally returns an icon field with no
+  # hash at all (a genuinely broken achievement, not a domain issue), and
+  # a future CDN change would hit this same failure mode again. Same
+  # pattern as the achievements app's own achievement_icon_onerror. Add
+  # as the `onerror:` option on an `image_tag` call.
+  def achievement_icon_onerror
+    "this.onerror=null;this.src='#{image_path("achievement-placeholder.svg")}';"
+  end
+
   def rarity_text_class(tier)
     RARITY_TEXT_CLASSES.fetch(tier, "text-neutral-300")
   end
