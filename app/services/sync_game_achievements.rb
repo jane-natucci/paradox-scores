@@ -4,17 +4,6 @@
 # game in Game::ALL) on a recurring cron -- rarity drifts slowly, so this
 # only needs to run periodically, not on every request.
 class SyncGameAchievements
-  # Steam's GetSchemaForGame API still returns icon URLs on this domain,
-  # which Valve has partially retired -- confirmed live: every EU5
-  # achievement 404s there (all 75, a newly-added game), while EU4's
-  # still happen to resolve (an older game Akamai apparently kept
-  # serving). Same hash/filename either way, just a different domain +
-  # path prefix, so rewriting to the domain Steam's own community pages
-  # actually use is a safe, lossless fix applied at sync time rather than
-  # trusting Steam's API response verbatim.
-  DEAD_ICON_CDN_PREFIX = "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/"
-  LIVE_ICON_CDN_PREFIX = "https://shared.akamai.steamstatic.com/community_assets/images/apps/"
-
   MIN_GLOBAL_PERCENT = 0.1
   TOTAL_POINTS = 9999
   # A flat per-achievement floor added on top of the rarity weight, so
@@ -42,12 +31,6 @@ class SyncGameAchievements
 
   attr_reader :game
 
-  def normalize_icon_url(url)
-    return url unless url&.start_with?(DEAD_ICON_CDN_PREFIX)
-
-    url.sub(DEAD_ICON_CDN_PREFIX, LIVE_ICON_CDN_PREFIX)
-  end
-
   def sync_schema_and_percentages!
     schema_achievements = Steam::UserStats.game_schema(game[:steam_app_id])
       .dig("availableGameStats", "achievements") || []
@@ -63,8 +46,8 @@ class SyncGameAchievements
       achievement = Achievement.find_or_initialize_by(game: game[:slug], steam_api_name: entry["name"])
       achievement.name = entry["displayName"]
       achievement.description = entry["description"]
-      achievement.icon_url = normalize_icon_url(entry["icon"])
-      achievement.icon_gray_url = normalize_icon_url(entry["icongray"])
+      achievement.icon_url = entry["icon"]
+      achievement.icon_gray_url = entry["icongray"]
       achievement.global_percent = percent
       achievement.rarity_tier = Achievement.rarity_tier_for(percent)
       achievement.synced_at = now

@@ -72,31 +72,4 @@ class SyncGameAchievementsTest < ActiveSupport::TestCase
     assert_equal 12_345, other_game.reload.points
     assert_in_delta 9999, Achievement.where(game: "vic3").sum(:points), 5
   end
-
-  test "rewrites icon URLs off Steam's dead CDN domain onto the live one" do
-    schema_with_dead_cdn = {
-      "availableGameStats" => {
-        "achievements" => [
-          { "name" => "ACH_COMMON", "displayName" => "Common One", "description" => "d",
-            "icon" => "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/529340/abc123.jpg",
-            "icongray" => "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/529340/def456.jpg" }
-        ]
-      }
-    }
-
-    sync_with(schema: schema_with_dead_cdn, percentages: [ { "name" => "ACH_COMMON", "percent" => "60.0" } ]) do
-      SyncGameAchievements.call(VIC3)
-    end
-
-    common = Achievement.find_by(game: "vic3", steam_api_name: "ACH_COMMON")
-    assert_equal "https://shared.akamai.steamstatic.com/community_assets/images/apps/529340/abc123.jpg", common.icon_url
-    assert_equal "https://shared.akamai.steamstatic.com/community_assets/images/apps/529340/def456.jpg", common.icon_gray_url
-  end
-
-  test "leaves an icon URL that's already on the live CDN domain untouched" do
-    sync_with(schema: SCHEMA, percentages: PERCENTAGES) { SyncGameAchievements.call(VIC3) }
-
-    common = Achievement.find_by(game: "vic3", steam_api_name: "ACH_COMMON")
-    assert_equal "http://example/common.jpg", common.icon_url
-  end
 end

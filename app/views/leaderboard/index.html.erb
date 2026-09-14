@@ -26,7 +26,7 @@
           <% (@recent_unlocks_by_user_id[user[:id]] || []).each do |unlock| %>
             <% if unlock[:icon_url].present? %>
               <%= link_to achievements_app_achievement_url(unlock), target: "_blank", rel: "noopener", title: unlock[:name] do %>
-                <%= image_tag unlock[:icon_url], class: "w-8 h-8 rounded", alt: "", onerror: achievement_icon_onerror %>
+                <%= image_tag unlock[:icon_url], class: "w-8 h-8 rounded", alt: "", size: "32x32", onerror: achievement_icon_onerror %>
               <% end %>
             <% end %>
           <% end %>
