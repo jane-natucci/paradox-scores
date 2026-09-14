@@ -1,8 +1,6 @@
 # A fixed, rarely-changing set of supported Paradox games -- a plain
 # constant rather than a DB table, same pattern as Achievement::RARITY_TIERS/
-# ScoreTier::ALL/Achievement::DIFFICULTY_POINTS. Only "vic3" has real
-# infra/DNS pointed at it initially; the others are inert config until
-# their own subdomain/cert/data are set up (see the umbrella-app plan).
+# ScoreTier::ALL/Achievement::DIFFICULTY_POINTS.
 class Game
   ALL = [
     { slug: "vic3", steam_app_id: 529_340, name: "Victoria 3",
@@ -20,12 +18,10 @@ class Game
       short_name: "EU4" }
   ].freeze
 
-  # Games with a real subdomain/cert/CloudFront alias provisioned -- ck2 is
-  # registered above (inert config) but not live yet, so it's left out of
-  # any "also available for" cross-linking until its own infra/data exists.
+  # Games with a real subdomain/cert/CloudFront alias provisioned.
   # "eu4" joined this list once the real eu4.jane.berlin cutover completed
   # (it's the same app now, no longer a separate standalone sibling).
-  LIVE_SLUGS = %w[vic3 hoi4 ck3 eu5 eu4].freeze
+  LIVE_SLUGS = %w[vic3 hoi4 ck3 eu5 eu4 ck2].freeze
 
   def self.find_by_subdomain(slug)
     ALL.find { |game| game[:slug] == slug }
