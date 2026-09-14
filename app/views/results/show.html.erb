@@ -77,10 +77,8 @@
     &middot;
     <%= link_to "Achievement Wall", profile_path(current_user), class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
   <% end %>
-  <% if current_game[:slug] == "eu4" %>
-    &middot;
-    <%= link_to "Leaderboard", leaderboard_path, class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
-  <% end %>
+  &middot;
+  <%= link_to "Leaderboard", leaderboard_path, class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
   <% if current_user_owns_result?(@result) %>
     &middot;
     <%= link_to "Report a bug", new_bug_report_path, class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>

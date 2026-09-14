@@ -118,7 +118,7 @@ class LeaderboardControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "is linked from the home page for eu4 but not other games, logged out" do
+  test "is linked from the home page for every game, logged out" do
     eu4_user = User.create!(game: "eu4", steam_id: "76500000000000310", display_name: "Someone", score: 100,
                              recommended_achievement_ids: [], recommendations_source_hash: "x")
     Result.snapshot(eu4_user)
@@ -133,10 +133,10 @@ class LeaderboardControllerTest < ActionDispatch::IntegrationTest
 
     get root_path # request host defaults to vic3.example.com
     assert_response :success
-    assert_no_match leaderboard_path, response.body
+    assert_match leaderboard_path, response.body
   end
 
-  test "is linked from the home page for eu4 but not other games, logged in" do
+  test "is linked from the home page for every game, logged in" do
     stub_module_method(Steam::User, :summary, { "personaname" => "Tester" }) do
       stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do
         post login_path, params: { profile_url: "76500000000000312" }, headers: { "HOST" => "eu4.example.com" }
@@ -155,7 +155,7 @@ class LeaderboardControllerTest < ActionDispatch::IntegrationTest
 
     get root_path
     assert_response :success
-    assert_no_match leaderboard_path, response.body
+    assert_match leaderboard_path, response.body
   end
 
   test "does not show another game's recent unlocks" do
