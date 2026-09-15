@@ -72,4 +72,41 @@ class SyncGameAchievementsTest < ActiveSupport::TestCase
     assert_equal 12_345, other_game.reload.points
     assert_in_delta 9999, Achievement.where(game: "vic3").sum(:points), 5
   end
+
+  test "rewrites icon URLs off Steam's dead CDN domain for eu5 only" do
+    schema_with_dead_cdn = {
+      "availableGameStats" => {
+        "achievements" => [
+          { "name" => "ACH_COMMON", "displayName" => "Common One", "description" => "d",
+            "icon" => "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/3450310/abc123.jpg",
+            "icongray" => "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/3450310/def456.jpg" }
+        ]
+      }
+    }
+    percentages = [ { "name" => "ACH_COMMON", "percent" => "60.0" } ]
+
+    sync_with(schema: schema_with_dead_cdn, percentages: percentages) { SyncGameAchievements.call(Game.find_by_slug!("eu5")) }
+
+    common = Achievement.find_by(game: "eu5", steam_api_name: "ACH_COMMON")
+    assert_equal "https://shared.akamai.steamstatic.com/community_assets/images/apps/3450310/abc123.jpg", common.icon_url
+    assert_equal "https://shared.akamai.steamstatic.com/community_assets/images/apps/3450310/def456.jpg", common.icon_gray_url
+  end
+
+  test "leaves the dead CDN domain untouched for a game other than eu5" do
+    schema_with_dead_cdn = {
+      "availableGameStats" => {
+        "achievements" => [
+          { "name" => "ACH_COMMON", "displayName" => "Common One", "description" => "d",
+            "icon" => "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/529340/abc123.jpg",
+            "icongray" => "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/529340/def456.jpg" }
+        ]
+      }
+    }
+    percentages = [ { "name" => "ACH_COMMON", "percent" => "60.0" } ]
+
+    sync_with(schema: schema_with_dead_cdn, percentages: percentages) { SyncGameAchievements.call(VIC3) }
+
+    common = Achievement.find_by(game: "vic3", steam_api_name: "ACH_COMMON")
+    assert_equal "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/529340/abc123.jpg", common.icon_url
+  end
 end

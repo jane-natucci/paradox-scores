@@ -4,6 +4,22 @@
 # game in Game::ALL) on a recurring cron -- rarity drifts slowly, so this
 # only needs to run periodically, not on every request.
 class SyncGameAchievements
+  # Steam's GetSchemaForGame API returns icon URLs on this domain, which
+  # Valve has at least partially retired -- confirmed live: every EU5
+  # achievement 404s there (all 75, a newly-added game), while every
+  # other game here still resolves fine (older games Akamai apparently
+  # kept serving). Scoped to EU5 only, as an experiment, rather than a
+  # blanket rewrite -- we couldn't confirm the replacement domain is a
+  # permanent Valve migration rather than a temporary state, so this
+  # limits the risk to the one game that's actually broken and has
+  # nothing to lose. A 40-sample spot check found zero cases of the new
+  # domain breaking an already-working icon. Add more slugs here only
+  # once they're confirmed broken the same way -- don't rewrite a game
+  # whose icons already work.
+  ICON_CDN_REWRITE_SLUGS = %w[eu5].freeze
+  DEAD_ICON_CDN_PREFIX = "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/"
+  LIVE_ICON_CDN_PREFIX = "https://shared.akamai.steamstatic.com/community_assets/images/apps/"
+
   MIN_GLOBAL_PERCENT = 0.1
   TOTAL_POINTS = 9999
   # A flat per-achievement floor added on top of the rarity weight, so
@@ -31,6 +47,13 @@ class SyncGameAchievements
 
   attr_reader :game
 
+  def normalize_icon_url(url)
+    return url unless ICON_CDN_REWRITE_SLUGS.include?(game[:slug])
+    return url unless url&.start_with?(DEAD_ICON_CDN_PREFIX)
+
+    url.sub(DEAD_ICON_CDN_PREFIX, LIVE_ICON_CDN_PREFIX)
+  end
+
   def sync_schema_and_percentages!
     schema_achievements = Steam::UserStats.game_schema(game[:steam_app_id])
       .dig("availableGameStats", "achievements") || []
@@ -46,8 +69,8 @@ class SyncGameAchievements
       achievement = Achievement.find_or_initialize_by(game: game[:slug], steam_api_name: entry["name"])
       achievement.name = entry["displayName"]
       achievement.description = entry["description"]
-      achievement.icon_url = entry["icon"]
-      achievement.icon_gray_url = entry["icongray"]
+      achievement.icon_url = normalize_icon_url(entry["icon"])
+      achievement.icon_gray_url = normalize_icon_url(entry["icongray"])
       achievement.global_percent = percent
       achievement.rarity_tier = Achievement.rarity_tier_for(percent)
       achievement.synced_at = now
