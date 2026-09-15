@@ -24,4 +24,9 @@ namespace :games do
     puts "Running with dry_run=#{dry_run}"
     puts BackfillEu4Results.call(dry_run: dry_run).inspect
   end
+
+  desc "Checks EU5's achievement icon URLs are still resolving (see CheckEu5IconUrls) -- alerts via Sentry if any broke"
+  task check_eu5_icon_urls: :environment do
+    CheckEu5IconUrls.call
+  end
 end
