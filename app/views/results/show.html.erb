@@ -43,12 +43,14 @@
 </div>
 
 <%= render "home/recommendations", recommended: @result.recommended_achievements,
-      reason: @result.recommended_reason, show_chain_link: current_user_owns_result?(@result) %>
+      reason: @result.recommended_reason, show_chain_link: current_user_owns_result?(@result),
+      unlocked_steam_api_names: @unlocked_steam_api_names %>
 
 <% if @result.harder_reason.present? %>
   <% if @result.harder_achievements.any? %>
     <%= render "home/recommendations", recommended: @result.harder_achievements,
-          reason: @result.harder_reason, show_chain_link: current_user_owns_result?(@result), heading: "Something harder" %>
+          reason: @result.harder_reason, show_chain_link: current_user_owns_result?(@result), heading: "Something harder",
+          unlocked_steam_api_names: @unlocked_steam_api_names %>
   <% else %>
     <%# harder_reason present but no achievements means SuggestHarderAchievement
         found nothing left to suggest (already at the hardest tier) --

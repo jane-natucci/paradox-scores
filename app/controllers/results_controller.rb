@@ -11,6 +11,11 @@ class ResultsController < ApplicationController
     # deleted (Result rows are permanent, independent of User) -- in that
     # case there's simply no profile to link the header's name/avatar to.
     @result_owner = User.find_by(steam_id: @result.steam_id, game: @result.game)
+    # A Result is a frozen snapshot, but time keeps passing after it's
+    # taken -- someone can easily unlock a recommended achievement after
+    # viewing this exact page. Steam_api_name (not id) since the snapshot
+    # only carries denormalized data, no live Achievement id to join on.
+    @unlocked_steam_api_names = @result_owner&.achievements&.pluck(:steam_api_name)&.to_set || Set.new
   end
 
   # Explicit "suggest something harder" action -- only ever runs when
