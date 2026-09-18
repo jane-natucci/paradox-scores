@@ -100,6 +100,63 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "Create a chain for these on achievements.jane.berlin", response.body
   end
 
+  test "marks a recommended achievement as done if the player has since unlocked it" do
+    steam_id = "76500000000000090"
+    done = Achievement.create!(game: "vic3", steam_api_name: "ACH_DONE", name: "Since Done", description: "d",
+      global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
+    still_locked = Achievement.create!(game: "vic3", steam_api_name: "ACH_LOCKED", name: "Still Locked", description: "d",
+      global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Improver", score: 0,
+                         recommended_achievement_ids: [ done.id, still_locked.id ], recommended_reason: "Because.",
+                         recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+
+    # Time passes -- the player unlocks one of the two recommended achievements
+    # after this result was already snapshotted.
+    UserAchievement.create!(user: user, achievement: done, unlocked_at: Time.current)
+
+    get result_path(result)
+
+    assert_response :success
+    assert_match "1 of 2 done", response.body
+    doc = Nokogiri::HTML::Document.parse(response.body)
+    done_card = doc.at_css("a[href*='#{done.steam_api_name}']").ancestors(".rounded-lg").first
+    locked_card = doc.at_css("a[href*='#{still_locked.steam_api_name}']").ancestors(".rounded-lg").first
+    assert_match "Done", done_card.text
+    assert_match "medium", locked_card.text
+    assert_no_match "Done", locked_card.text
+  end
+
+  test "shows no done count when nothing recommended has been unlocked yet" do
+    steam_id = "76500000000000091"
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_NONE_YET", name: "Not Yet", description: "d",
+      global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Newbie", score: 0,
+                         recommended_achievement_ids: [ achievement.id ], recommended_reason: "Because.",
+                         recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+
+    get result_path(result)
+
+    assert_response :success
+    assert_no_match "done)", response.body
+  end
+
+  test "does not blow up when the result's underlying user no longer exists" do
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_ORPHAN", name: "Orphan", description: "d",
+      global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
+    user = User.create!(game: "vic3", steam_id: "76500000000000092", display_name: "Gone", score: 0,
+                         recommended_achievement_ids: [ achievement.id ], recommended_reason: "Because.",
+                         recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+    user.destroy!
+
+    get result_path(result)
+
+    assert_response :success
+    assert_match achievement.name, response.body
+  end
+
   def log_in_as(steam_id, display_name:)
     stub_module_method(Steam::User, :summary, { "personaname" => display_name }) do
       stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do
