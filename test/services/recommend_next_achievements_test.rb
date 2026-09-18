@@ -101,7 +101,12 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
   end
 
   test "does not call the AI again when the unlocked set hasn't changed" do
-    fake = call_with_fake_client(%({"picks": ["ACH_A"], "why": "Because."}))
+    # Two picks, matching the candidate pool's own size (@a/@b -- see
+    # setup) -- a single pick here is < the pool's min(size, 3) and would
+    # itself be rejected as "insufficient picks", which since
+    # recommendations_source_hash no longer advances on any fallback,
+    # would make the second call below retry for a wrong reason.
+    fake = call_with_fake_client(%({"picks": ["ACH_B", "ACH_A"], "why": "Because."}))
     assert_equal 1, fake.call_count
 
     generator = RecommendNextAchievements.new(@user.reload, client_ip: "1.2.3.4")
@@ -281,5 +286,61 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
     assert_equal [], @user.recommended_achievement_ids
     assert_nil @user.recommended_reason
     assert_equal 0, fake.call_count
+  end
+
+  class RaisingClient
+    attr_reader :call_count
+
+    def initialize
+      @call_count = 0
+    end
+
+    def chat = self
+    def completions = self
+
+    def create(**)
+      @call_count += 1
+      raise "boom"
+    end
+  end
+
+  test "leaves recommendations_source_hash stale after a real failure, so the next call retries instead of being stuck on the fallback forever" do
+    # Regression test: recommendations_source_hash used to advance on a
+    # fallback too, so one transient OpenAI failure (rate limit, a
+    # network blip, an unparseable response) permanently locked a player
+    # out of ever getting a personalized recommendation again until
+    # their unlocked achievements next changed -- confirmed live twice.
+    raising = RaisingClient.new
+    generator = RecommendNextAchievements.new(@user, client_ip: "1.2.3.4")
+    generator.define_singleton_method(:client) { raising }
+    generator.call
+
+    @user.reload
+    assert_nil @user.recommendations_source_hash
+    assert_match(/near your current frontier/, @user.recommended_reason)
+
+    # Same unlocked set as before -- a successful call should normally be
+    # skipped (see "does not call the AI again..."), but the prior attempt
+    # failed, so this should retry for real instead. Two picks, matching
+    # the candidate pool's own size (@a/@b -- see setup), so this is
+    # unambiguously a real AI success rather than an "insufficient picks"
+    # fallback of its own.
+    succeeding = FakeClient.new(%({"picks": ["ACH_B", "ACH_A"], "why": "Because."}))
+    retry_generator = RecommendNextAchievements.new(@user.reload, client_ip: "1.2.3.4")
+    retry_generator.define_singleton_method(:client) { succeeding }
+    retry_generator.call
+
+    @user.reload
+    assert_equal 1, succeeding.call_count
+    assert_equal [ @b.id, @a.id ], @user.recommended_achievement_ids
+    assert_equal "Because.", @user.recommended_reason
+    assert_not_nil @user.recommendations_source_hash
+  end
+
+  test "advances recommendations_source_hash normally after a successful AI pick" do
+    call_with_fake_client(%({"picks": ["ACH_B", "ACH_A"], "why": "Because."}))
+
+    @user.reload
+    assert_not_nil @user.recommendations_source_hash
   end
 end

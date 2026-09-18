@@ -34,12 +34,24 @@ class RecommendNextAchievements
     return if source_hash == user.recommendations_source_hash
 
     locked = candidate_pool
-    result = locked.any? ? (fetch_recommendation(locked) || fallback_recommendation(locked)) : { ids: [], why: nil }
+    fetched = locked.any? ? fetch_recommendation(locked) : nil
+    result = fetched || (locked.any? ? fallback_recommendation(locked) : { ids: [], why: nil })
+
+    # recommendations_source_hash only advances when fetch_recommendation
+    # actually succeeded (or there was nothing to recommend at all) --
+    # deliberately left stale after a fallback due to a real failure
+    # (rate limit or an unexpected error), so the next sync/recalculate
+    # retries the real AI call instead of reusing this generic pick
+    # forever. Confirmed live: without this, one transient OpenAI
+    # failure permanently locked a player out of a personalized
+    # recommendation until their unlocked achievements next changed --
+    # which for some players could be a very long time.
+    new_hash = (fetched || locked.empty?) ? source_hash : user.recommendations_source_hash
 
     user.update!(
       recommended_achievement_ids: result[:ids],
       recommended_reason: result[:why],
-      recommendations_source_hash: source_hash,
+      recommendations_source_hash: new_hash,
       recommended_at: Time.current
     )
   end
@@ -133,7 +145,16 @@ class RecommendNextAchievements
     return nil if ids.size < [ by_name.size, 3 ].min
 
     { ids: ids, why: parsed["why"].to_s.strip.presence }
-  rescue RecommendationRateLimiter::LimitReached, StandardError
+  rescue RecommendationRateLimiter::LimitReached
+    # Expected under load, self-heals at midnight -- not worth an alert.
+    nil
+  rescue StandardError => e
+    # Previously swallowed silently, which made a real failure here
+    # indistinguishable from "nothing to report" -- confirmed live twice
+    # (a player's fallback "why" text with no way to tell what actually
+    # broke). Logged and reported so the next occurrence is diagnosable.
+    Rails.logger.error("RecommendNextAchievements#fetch_recommendation failed for user #{user.id}: #{e.class}: #{e.message}")
+    Sentry.capture_exception(e) if defined?(Sentry) && Sentry.initialized?
     nil
   end
 
