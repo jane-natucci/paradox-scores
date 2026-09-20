@@ -11,6 +11,14 @@ class ResultsController < ApplicationController
     # deleted (Result rows are permanent, independent of User) -- in that
     # case there's simply no profile to link the header's name/avatar to.
     @result_owner = User.find_by(steam_id: @result.steam_id, game: @result.game)
+    # Only worth offering a recalculation if something could actually
+    # come out different -- unlocked_count is a reliable stand-in for
+    # "the exact same achievement set" (see Result.snapshot_or_reuse):
+    # Steam achievements only ever get unlocked, never revoked, so an
+    # unchanged count means the underlying set hasn't changed either.
+    # Checked against the already-synced live count, not a fresh Steam
+    # call just to decide whether to show a button.
+    @has_new_achievements_since_result = @result_owner && @result_owner.achievements.count != @result.unlocked_count
   end
 
   # Explicit "suggest something harder" action -- only ever runs when
@@ -44,7 +52,7 @@ class ResultsController < ApplicationController
     with_steam_retry { SyncUserSteamAchievements.call(current_user) }
     RecommendNextAchievements.call(current_user, client_ip: client_ip)
 
-    redirect_to result_path(Result.snapshot(current_user))
+    redirect_to result_path(Result.snapshot_or_reuse(current_user))
   rescue Steam::SteamError
     # See SessionsController#create's identical rescue -- same cause
     # (the profile's "Game details" privacy setting isn't Public).

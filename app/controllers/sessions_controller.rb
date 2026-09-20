@@ -25,7 +25,7 @@ class SessionsController < ApplicationController
     RecommendNextAchievements.call(user, client_ip: client_ip)
     session[:user_id] = user.id
 
-    result = Result.snapshot(user)
+    result = Result.snapshot_or_reuse(user)
     redirect_to result_path(result)
   rescue Steam::SteamError
     # GetPlayerAchievements raises this (via check_success) whenever the

@@ -152,6 +152,51 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_not User.exists?(steam_id: "76500000000000008")
   end
 
+  test "logging in again with nothing new redirects to the existing latest result instead of creating a duplicate" do
+    steam_id = "76500000000000009"
+    stub_module_method(Steam::User, :summary, SUMMARY) do
+      stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do
+        post login_path, params: { profile_url: steam_id }
+      end
+    end
+    first_result = Result.last
+
+    # Same profile, same (empty) achievement set -- logging in again with
+    # nothing changed shouldn't create a second, identical Result.
+    stub_module_method(Steam::User, :summary, SUMMARY) do
+      stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do
+        post login_path, params: { profile_url: steam_id }
+      end
+    end
+
+    assert_redirected_to result_path(first_result)
+    assert_equal 1, Result.where(steam_id: steam_id, game: "vic3").count
+  end
+
+  test "logging in again with a newly unlocked achievement creates a fresh result" do
+    steam_id = "76500000000000010"
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_NEW", name: "New One", description: "d",
+      global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
+    stub_module_method(Steam::User, :summary, SUMMARY) do
+      stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do
+        post login_path, params: { profile_url: steam_id }
+      end
+    end
+    first_result = Result.last
+
+    stub_module_method(Steam::User, :summary, SUMMARY) do
+      stub_module_method(Steam::UserStats, :player_achievements,
+        { "achievements" => [ { "apiname" => "ACH_NEW", "achieved" => 1, "unlocktime" => Time.current.to_i } ] }) do
+        post login_path, params: { profile_url: steam_id }
+      end
+    end
+
+    new_result = Result.last
+    assert_not_equal first_result.id, new_result.id
+    assert_redirected_to result_path(new_result)
+    assert_equal [ achievement.id ], new_result.unlocked_snapshot.map { |a| Achievement.find_by(steam_api_name: a["steam_api_name"]).id }
+  end
+
   test "logout clears the session" do
     user = User.create!(game: "vic3", steam_id: "76500000000000006", display_name: "Tester")
     stub_module_method(Steam::User, :summary, SUMMARY) do

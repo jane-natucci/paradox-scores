@@ -241,6 +241,59 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_empty result.reload.harder_snapshot
   end
 
+  test "hides Request recalculation when nothing has changed since this result" do
+    # log_in_as must come first -- it runs a real (stubbed-empty) Steam
+    # sync, which deletes any UserAchievement not in that sync's result
+    # (see SyncUserSteamAchievements#call). Unlocking the achievement
+    # afterwards, directly, avoids that sync wiping it back out.
+    steam_id = "76500000000000096"
+    log_in_as(steam_id, display_name: "Steady")
+    user = User.find_by!(game: "vic3", steam_id: steam_id)
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_STABLE", name: "Stable", description: "d",
+      global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
+    UserAchievement.create!(user: user, achievement: achievement, unlocked_at: Time.current)
+    result = Result.snapshot(user)
+
+    get result_path(result)
+
+    assert_response :success
+    assert_no_match "Request recalculation", response.body
+  end
+
+  test "shows Request recalculation once the player has unlocked something new since this result" do
+    steam_id = "76500000000000097"
+    log_in_as(steam_id, display_name: "Improved")
+    user = User.find_by!(game: "vic3", steam_id: steam_id)
+    result = Result.snapshot(user)
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_GAINED", name: "Gained", description: "d",
+      global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
+    UserAchievement.create!(user: user, achievement: achievement, unlocked_at: Time.current)
+
+    get result_path(result)
+
+    assert_response :success
+    assert_match "Request recalculation", response.body
+  end
+
+  test "POST recalculate reuses the existing result instead of creating a duplicate when nothing changed" do
+    steam_id = "76500000000000098"
+    log_in_as(steam_id, display_name: "NoChange")
+    user = User.find_by!(game: "vic3", steam_id: steam_id)
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_SAME", name: "Same", description: "d",
+      global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
+    UserAchievement.create!(user: user, achievement: achievement, unlocked_at: Time.current)
+    result = Result.snapshot(user)
+
+    stub_module_method(Steam::UserStats, :player_achievements,
+      { "achievements" => [ { "apiname" => "ACH_SAME", "achieved" => 1, "unlocktime" => Time.current.to_i } ] }) do
+      assert_no_difference "Result.count" do
+        post recalculate_result_path(result)
+      end
+    end
+
+    assert_redirected_to result_path(result)
+  end
+
   test "POST recalculate re-syncs achievements and redirects to a fresh result" do
     steam_id = "76500000000000048"
     user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Stale", score: 0,

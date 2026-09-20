@@ -6,6 +6,23 @@ require "ostruct"
 # what it showed when it was generated even if the user's live score,
 # the achievement rarity data, or the tier thresholds change later.
 class Result < ApplicationRecord
+  # Login and "Request recalculation" both used to call .snapshot
+  # unconditionally, creating a brand new (identical) Result every single
+  # time someone re-pasted their profile link or hit the button with
+  # nothing actually unlocked since -- confirmed live, one player with 6
+  # near-duplicate results in a row. Reuses the existing latest Result
+  # instead whenever nothing's changed. unlocked_count equality is a
+  # reliable stand-in for "the exact same achievement set" here (not
+  # just "close enough"): Steam achievements only ever get unlocked, never
+  # revoked, so a player's count can't drop or hold steady while the
+  # underlying set changes underneath it.
+  def self.snapshot_or_reuse(user)
+    latest = where(steam_id: user.steam_id, game: user.game).order(created_at: :desc).first
+    return latest if latest && latest.unlocked_count == user.achievements.count
+
+    snapshot(user)
+  end
+
   def self.snapshot(user)
     tier = ScoreTier.for(user.score)
     unlocked = user.user_achievements.includes(:achievement).order(unlocked_at: :desc)
