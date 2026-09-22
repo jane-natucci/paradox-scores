@@ -7,17 +7,24 @@
     <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-4"><%= heading %></h2>
     <div class="grid grid-cols-1 gap-3">
       <% recommended.each do |achievement| %>
-        <% achievement_url = achievements_app_achievement_url(achievement) %>
+        <% achievement_url = achievement_page_path(achievement) %>
         <% wiki_url = wiki_difficulty_url(achievement) %>
         <div class="flex items-center gap-3 bg-neutral-900 border border-neutral-800 rounded-lg p-4 min-w-0">
           <% if achievement.icon_gray_url.present? %>
-            <%= link_to image_tag(achievement.icon_gray_url, class: "w-10 h-10 rounded", alt: ""),
-                  achievement_url, target: "_blank", rel: "noopener", class: "shrink-0" %>
+            <% if achievement_url %>
+              <%= link_to image_tag(achievement.icon_gray_url, class: "w-10 h-10 rounded", alt: ""),
+                    achievement_url, class: "shrink-0" %>
+            <% else %>
+              <%= image_tag achievement.icon_gray_url, class: "w-10 h-10 rounded shrink-0", alt: "" %>
+            <% end %>
           <% end %>
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 min-w-0">
-              <%= link_to achievement.name, achievement_url, target: "_blank", rel: "noopener",
-                    class: "font-medium truncate hover:underline min-w-0" %>
+              <% if achievement_url %>
+                <%= link_to achievement.name, achievement_url, class: "font-medium truncate hover:underline min-w-0" %>
+              <% else %>
+                <span class="font-medium truncate min-w-0"><%= achievement.name %></span>
+              <% end %>
               <% if wiki_url %>
                 <%= link_to achievement_tier_label(achievement), wiki_url, target: "_blank", rel: "noopener",
                       class: "text-xs uppercase shrink-0 hover:underline #{achievement_tier_class(achievement)}" %>

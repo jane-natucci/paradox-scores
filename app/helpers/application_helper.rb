@@ -150,18 +150,30 @@ module ApplicationHelper
     "#{current_game[:wiki_achievements_url]}##{item.name.tr(" ", "_")}"
   end
 
-  # A plain public link to this achievement's page on achievements.jane.berlin
-  # -- resolved by steam_app_id + steam_api_name, the only identifiers that
-  # app's database and this one agree on (see AchievementsController#by_steam_api_name
-  # there). No login involved: viewing an achievement's info doesn't need it.
   ACHIEVEMENTS_APP_BASE_URL = "https://achievements.jane.berlin"
 
-  # Accepts either a real Achievement (most callers) or a plain hash with a
-  # :steam_api_name key (the leaderboard, which caches plain data instead of
-  # AR objects -- see LeaderboardController).
-  def achievements_app_achievement_url(item)
+  # This app's own achievement page (#21), now the primary link target for
+  # achievement icons/names wherever they're shown (recommendations, unlock
+  # history, leaderboard, the achievement wall) -- achievements.jane.berlin
+  # is no longer where a visitor lands from a click here.
+  #
+  # Accepts a real Achievement (has a live #id) or a plain-data stand-in
+  # (Hash, or the OpenStructs Result's frozen JSONB snapshots deserialize
+  # into for recommended/harder/unlocked achievements -- see Result) that
+  # only carries :steam_api_name, no live id. Resolved via one
+  # game-wide steam_api_name -> id lookup, memoized per request, rather
+  # than a query per item -- a completionist's full unlock history can be
+  # a couple hundred rows.
+  def achievement_id_by_steam_api_name
+    @achievement_id_by_steam_api_name ||= Achievement.where(game: current_game[:slug]).pluck(:steam_api_name, :id).to_h
+  end
+
+  def achievement_page_path(item)
+    return achievement_path(item) if item.is_a?(Achievement)
+
     steam_api_name = item.is_a?(Hash) ? item[:steam_api_name] : item.steam_api_name
-    "#{ACHIEVEMENTS_APP_BASE_URL}/achievement/#{current_game[:steam_app_id]}/#{steam_api_name}"
+    id = achievement_id_by_steam_api_name[steam_api_name]
+    achievement_path(id) if id
   end
 
   # Logs the visitor in there (by steam_id) and auto-creates a Chain out

@@ -128,16 +128,16 @@ class ProfileControllerTest < ActionDispatch::IntegrationTest
     assert_match(/grayscale/, locked_img["class"])
   end
 
-  test "links each achievement icon to the achievements app" do
+  test "links each achievement icon to this app's own achievement page" do
     user = User.create!(game: "vic3", steam_id: "76500000000000103", display_name: "Waller4", score: 0,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
-    Achievement.create!(game: "vic3", steam_api_name: "ACH_LINKED", name: "Linked One", description: "d",
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_LINKED", name: "Linked One", description: "d",
       global_percent: 10, points: 10, rarity_tier: "green", synced_at: Time.current, icon_url: "http://example.com/icon.png")
 
     get profile_path(user)
 
     assert_response :success
-    assert_match "https://achievements.jane.berlin/achievement/#{Game.find_by_slug!("vic3")[:steam_app_id]}/ACH_LINKED", response.body
+    assert_select "a[href=?]", achievement_path(achievement)
   end
 
   test "the tooltip shows tier, unlock date, and a wiki link" do

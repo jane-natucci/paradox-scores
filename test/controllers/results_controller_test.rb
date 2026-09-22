@@ -100,6 +100,29 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "Create a chain for these on achievements.jane.berlin", response.body
   end
 
+  test "links a Result snapshot's recommended/unlocked achievements to this app's own achievement page" do
+    # Result#recommended_achievements/#unlocked_achievements are OpenStructs
+    # rebuilt from a frozen JSONB snapshot (see Result#achievement_snapshot)
+    # -- unlike a live Achievement, they carry no real #id, only
+    # steam_api_name, exercising achievement_page_path's lookup-by-name
+    # fallback rather than its plain Achievement#id branch.
+    recommended = Achievement.create!(game: "vic3", steam_api_name: "ACH_SNAP_REC", name: "Snap Recommended", description: "d",
+      global_percent: 50, points: 10, rarity_tier: "brown", difficulty_points: 10, difficulty_tier: "easy", synced_at: Time.current)
+    unlocked = Achievement.create!(game: "vic3", steam_api_name: "ACH_SNAP_UNLOCK", name: "Snap Unlocked", description: "d",
+      global_percent: 50, points: 10, rarity_tier: "brown", difficulty_points: 10, difficulty_tier: "easy", synced_at: Time.current)
+    user = User.create!(game: "vic3", steam_id: "76500000000000014", display_name: "Snapper", score: 10,
+                         recommended_achievement_ids: [ recommended.id ], recommendations_source_hash: "x")
+    UserAchievement.create!(user: user, achievement: unlocked, unlocked_at: Time.current)
+    result = Result.snapshot(user)
+
+    get result_path(result)
+
+    assert_response :success
+    assert_select "a[href=?]", achievement_path(recommended)
+    assert_select "a[href=?]", achievement_path(unlocked)
+    assert_no_match "achievements.jane.berlin/achievement/", response.body
+  end
+
   def log_in_as(steam_id, display_name:)
     stub_module_method(Steam::User, :summary, { "personaname" => display_name }) do
       stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do

@@ -99,6 +99,20 @@ class LeaderboardControllerTest < ActionDispatch::IntegrationTest
     assert_equal 5, doc.css("a[title^='Unlock '] img").length
   end
 
+  test "links a recent unlock's icon to this app's own achievement page, not achievements.jane.berlin" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000307", display_name: "Unlocker2", score: 10,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_UNLOCK_LINK", name: "Unlock Link", description: "d",
+      global_percent: 10, points: 10, rarity_tier: "green", synced_at: Time.current, icon_url: "http://example.com/icon.png")
+    UserAchievement.create!(user: user, achievement: achievement, unlocked_at: Time.current)
+
+    get leaderboard_path
+
+    assert_response :success
+    assert_select "a[href=?]", achievement_path(achievement)
+    assert_no_match "achievements.jane.berlin", response.body
+  end
+
   test "caches the leaderboard -- a newly qualifying user doesn't show up until the cache expires" do
     with_real_cache do
       User.create!(game: "vic3", steam_id: "76500000000000308", display_name: "First", score: 100,

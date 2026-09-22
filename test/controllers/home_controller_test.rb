@@ -72,6 +72,41 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_match "steam_app_id=529340", response.body
   end
 
+  test "links a recommended achievement's name and icon to this app's own achievement page" do
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_REC", name: "Recommended One", description: "d",
+      global_percent: 50, points: 10, rarity_tier: "brown", difficulty_points: 10, difficulty_tier: "easy", synced_at: Time.current)
+
+    stub_module_method(Steam::User, :summary, { "personaname" => "Recommended" }) do
+      stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do
+        post login_path, params: { profile_url: "76500000000000024" }
+      end
+    end
+
+    get root_path
+
+    assert_response :success
+    assert_select "a[href=?]", achievement_path(achievement)
+    assert_no_match "achievements.jane.berlin/achievement/", response.body
+  end
+
+  test "links an unlocked achievement in the dashboard's history to this app's own achievement page" do
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_HIST", name: "History One", description: "d",
+      global_percent: 50, points: 10, rarity_tier: "brown", difficulty_points: 10, difficulty_tier: "easy", synced_at: Time.current)
+
+    stub_module_method(Steam::User, :summary, { "personaname" => "Historian" }) do
+      stub_module_method(Steam::UserStats, :player_achievements,
+        { "achievements" => [ { "apiname" => "ACH_HIST", "achieved" => 1, "unlocktime" => Time.current.to_i } ] }) do
+        post login_path, params: { profile_url: "76500000000000025" }
+      end
+    end
+
+    get root_path
+
+    assert_response :success
+    assert_select "a[href=?]", achievement_path(achievement)
+    assert_no_match "achievements.jane.berlin/achievement/", response.body
+  end
+
   test "shows a 'now available for' banner linking to every other live game, excluding the current one" do
     get root_path
 
