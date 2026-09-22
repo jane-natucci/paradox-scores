@@ -32,6 +32,15 @@ namespace :games do
 
   desc "Re-syncs a small batch of recently-active users' Steam data so the homepage's cross-game 'Recent unlocks' feed shows real activity without needing a visitor to show up (see ResyncActiveUsers -- never snapshots a Result, unlike the removed cron this replaces)"
   task resync_active_users: :environment do
-    ResyncActiveUsers.call
+    # A successful ResyncActiveUsers run has nothing to raise/Sentry-report
+    # on its own -- without an explicit line here, a cron run that worked
+    # exactly as intended leaves literally nothing in
+    # resync_paradox_scores_active_users.log (confirmed live: this is
+    # exactly why that log only ever showed an unrelated boot warning,
+    # never any real progress). Rails' own logger already goes to STDOUT
+    # in production (see config/environments/production.rb), which
+    # `docker exec`'s stdout -- and so the cron script's own `>> log
+    # 2>&1` -- both inherit.
+    puts "ResyncActiveUsers: #{ResyncActiveUsers.call}"
   end
 end

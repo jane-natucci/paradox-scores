@@ -24,7 +24,15 @@
 class ResyncActiveUsers
   include SteamRetryable
 
-  BATCH_SIZE = 20
+  # Confirmed live: with the old BATCH_SIZE of 20 (every 20 minutes, see
+  # cool-fish.yml), the eligible pool (953 users synced within 14 days,
+  # a lot of that from EU4's one-time migration into this app rather
+  # than organic daily activity) would take ~16 hours to fully rotate
+  # through -- a real player's fresh unlock could sit unsynced here for
+  # hours after already showing on achievements.jane.berlin (which syncs
+  # independently, on its own trigger). Each Steam call is roughly 1-2s,
+  # so 150 comfortably finishes well inside one 20-minute cron interval.
+  BATCH_SIZE = 150
   ACTIVE_WINDOW = 14.days
 
   def self.call
