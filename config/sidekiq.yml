@@ -3,3 +3,9 @@
     enqueue_active_user_resyncs:
       cron: "*/5 * * * *"
       class: EnqueueActiveUserResyncsWorker
+    sync_achievements:
+      cron: "45 4 * * *"
+      class: SyncAchievementsWorker
+    check_eu5_icon_urls:
+      cron: "0 5 * * *"
+      class: CheckEu5IconUrlsWorker
