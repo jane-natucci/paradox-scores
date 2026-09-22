@@ -29,4 +29,9 @@ namespace :games do
   task check_eu5_icon_urls: :environment do
     CheckEu5IconUrls.call
   end
+
+  desc "Re-syncs a small batch of recently-active users' Steam data so the homepage's cross-game 'Recent unlocks' feed shows real activity without needing a visitor to show up (see ResyncActiveUsers -- never snapshots a Result, unlike the removed cron this replaces)"
+  task resync_active_users: :environment do
+    ResyncActiveUsers.call
+  end
 end
