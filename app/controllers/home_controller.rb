@@ -1,10 +1,8 @@
 require "ostruct"
 
 class HomeController < ApplicationController
-  RECENT_RESULTS_LIMIT = 10
-  # How many unlock rows show before "Show more" -- kept equal to
-  # RECENT_RESULTS_LIMIT so the two homepage columns read as a matched
-  # pair (#20).
+  RECENT_RESULTS_LIMIT = 8
+  # How many unlock rows show before "Show more" reveals the rest.
   RECENT_UNLOCKS_VISIBLE_LIMIT = 10
   # "Show more" only ever reveals what's already loaded -- bounded by
   # time (the last two weeks), not full pagination -- with a hard cap
