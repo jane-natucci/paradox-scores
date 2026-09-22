@@ -11,6 +11,18 @@
       <% end %>
     </span>
   </div>
+  <% other_games = other_live_games_by_activity %>
+  <% if other_games.any? %>
+    <div class="mt-2 flex justify-center px-4">
+      <span class="text-xs font-medium text-purple-300 bg-purple-500/10 border border-purple-500/20 rounded-full px-3 py-1 text-center">
+        New: now available for
+        <%= safe_join(other_games.map { |game|
+          link_to game_abbreviation(game), "https://#{game[:slug]}.jane.berlin",
+                  class: "underline decoration-purple-300/40 hover:text-purple-100"
+        }, ", ") %>
+      </span>
+    </div>
+  <% end %>
   <% if flash[:notice] %>
     <p class="text-emerald-400 text-sm mt-3"><%= flash[:notice] %></p>
   <% end %>
