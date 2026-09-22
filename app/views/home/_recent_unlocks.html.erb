@@ -1,0 +1,18 @@
+<% if @recent_unlocks.present? %>
+  <div class="w-full max-w-sm mx-auto text-left" data-controller="reveal">
+    <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-3 text-center">Recent unlocks</h2>
+    <ul class="divide-y divide-neutral-800">
+      <% @recent_unlocks.each_with_index do |unlock, index| %>
+        <%= render "home/recent_unlock_row", unlock: unlock, hidden: index >= HomeController::RECENT_UNLOCKS_VISIBLE_LIMIT %>
+      <% end %>
+    </ul>
+    <% if @recent_unlocks.size > HomeController::RECENT_UNLOCKS_VISIBLE_LIMIT %>
+      <div class="text-center mt-3">
+        <button type="button" data-reveal-target="button" data-action="reveal#show"
+                class="text-sm text-neutral-500 hover:text-neutral-300 hover:underline bg-transparent p-0 cursor-pointer">
+          Show more
+        </button>
+      </div>
+    <% end %>
+  </div>
+<% end %>

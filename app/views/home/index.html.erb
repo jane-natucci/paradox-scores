@@ -18,5 +18,8 @@
   </div>
 <% else %>
   <%= render "login_form" %>
-  <%= render "recent_results" %>
+  <div class="mt-12 flex flex-col md:flex-row gap-10 md:gap-8 justify-center md:items-start">
+    <%= render "recent_results" %>
+    <%= render "recent_unlocks" %>
+  </div>
 <% end %>
