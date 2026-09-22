@@ -1,0 +1,56 @@
+<% content_for :title, "#{@achievement.name} — #{brand_name} Strength Score" %>
+<% content_for :description, @achievement.description.presence || "#{@achievement.name} — a #{current_game[:name]} achievement." %>
+<% content_for :url, achievement_url(@achievement) %>
+
+<%= render "shared/header" %>
+
+<div class="max-w-sm mx-auto text-left">
+  <div class="flex items-center gap-4 mb-8">
+    <% if @achievement.icon_url.present? %>
+      <%= image_tag @achievement.icon_url, class: "w-16 h-16 rounded shrink-0", alt: "", onerror: achievement_icon_onerror %>
+    <% end %>
+    <div class="min-w-0">
+      <h1 class="text-xl font-semibold truncate"><%= @achievement.name %></h1>
+      <% if (wiki_url = wiki_difficulty_url(@achievement)) %>
+        <%= link_to achievement_tier_label(@achievement), wiki_url, target: "_blank", rel: "noopener",
+              class: "text-xs uppercase hover:underline #{achievement_tier_class(@achievement)}" %>
+      <% else %>
+        <span class="text-xs uppercase <%= achievement_tier_class(@achievement) %>"><%= achievement_tier_label(@achievement) %></span>
+      <% end %>
+    </div>
+  </div>
+
+  <% if @achievement.description.present? %>
+    <p class="text-neutral-400 mb-10"><%= @achievement.description %></p>
+  <% end %>
+
+  <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-3">
+    Unlocked by <%= pluralize(@unlock_count, "player") %>
+  </h2>
+  <% if @unlocks.any? %>
+    <ul class="divide-y divide-neutral-800">
+      <% @unlocks.each do |user_achievement| %>
+        <li>
+          <%= link_to profile_path(user_achievement.user), class: "flex items-center gap-3 py-2.5 min-w-0 hover:bg-neutral-900/50 rounded-lg px-2 -mx-2" do %>
+            <% if user_achievement.user.avatar_url.present? %>
+              <%= image_tag user_achievement.user.avatar_url, class: "w-7 h-7 rounded-full shrink-0", alt: "" %>
+            <% end %>
+            <span class="min-w-0 truncate text-sm"><%= user_achievement.user.display_name %></span>
+            <span class="ml-auto text-xs text-neutral-600 shrink-0">
+              <%= user_achievement.unlocked_at&.strftime("%b %-d, %Y") %>
+            </span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <% if @unlock_count > @unlocks.size %>
+      <p class="text-xs text-neutral-600 mt-3 text-center">Showing the most recent <%= @unlocks.size %> of <%= @unlock_count %>.</p>
+    <% end %>
+  <% else %>
+    <p class="text-neutral-500 text-sm">Nobody's unlocked this yet.</p>
+  <% end %>
+
+  <div class="text-center mt-10">
+    <%= link_to "Back to #{brand_name}", root_path, class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
+  </div>
+</div>
