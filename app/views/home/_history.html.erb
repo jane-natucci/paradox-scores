@@ -1,7 +1,8 @@
 <% history = local_assigns.fetch(:history) { @history } %>
+<% center_heading = local_assigns.fetch(:center_heading, false) %>
 <% if history.any? %>
   <section>
-    <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-4">Unlock history</h2>
+    <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-4 <%= "text-center" if center_heading %>">Unlock history</h2>
     <ul class="divide-y divide-neutral-800">
       <% history.each do |item| %>
         <% achievement_url = achievement_page_path(item) %>

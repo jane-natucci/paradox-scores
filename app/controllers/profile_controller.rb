@@ -1,3 +1,5 @@
+require "ostruct"
+
 # Public, like Result -- any visitor's unlocked achievements are already
 # derivable from their public Steam profile (a prerequisite for using this
 # tool at all), so there's no extra privacy surface in letting anyone view
@@ -24,6 +26,32 @@ class ProfileController < ApplicationController
     @achievements = Achievement.where(game: current_game[:slug])
                                 .order(Arel.sql("COALESCE(difficulty_points, points) DESC"), name: :asc)
     @unlocked_at_by_achievement_id = @profile_user.user_achievements.pluck(:achievement_id, :unlocked_at).to_h
+
+    # This profile's own unlock history, most recent first, scoped to
+    # current_game only -- deliberately the opposite of the homepage's
+    # cross-game "Recent unlocks" (#20). The homepage wants to broadcast
+    # "the whole project is active"; a player's own profile shouldn't
+    # push cross-game noise at them, just what they've personally
+    # unlocked in the game whose site they're actually on. Built from
+    # @achievements (already loaded for the wall above) rather than a
+    # new query -- OpenStruct so it fits home/_history's existing
+    # shape (achievement.rb has no unlocked_at column of its own,
+    # same reason HomeController's own @history does this).
+    @unlock_history = @achievements.filter_map do |achievement|
+      unlocked_at = @unlocked_at_by_achievement_id[achievement.id]
+      next unless unlocked_at
+
+      OpenStruct.new(
+        name: achievement.name,
+        icon_url: achievement.icon_url,
+        rarity_tier: achievement.rarity_tier,
+        points: achievement.points,
+        difficulty_tier: achievement.difficulty_tier,
+        difficulty_points: achievement.difficulty_points,
+        steam_api_name: achievement.steam_api_name,
+        unlocked_at: unlocked_at
+      )
+    end.sort_by { |item| -item.unlocked_at.to_i }
 
     @total_registered_users, @unlock_count_by_achievement_id = Rails.cache.fetch("profile/unlock_stats/#{current_game[:slug]}", expires_in: UNLOCK_STATS_CACHE_EXPIRY) do
       [

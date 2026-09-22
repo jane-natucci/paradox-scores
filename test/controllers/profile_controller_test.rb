@@ -245,6 +245,36 @@ class ProfileControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "shows the profile's own unlock history, most recent first" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000110", display_name: "Historian", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    older = Achievement.create!(game: "vic3", steam_api_name: "ACH_HIST_OLDER", name: "Older Unlock", description: "d",
+      global_percent: 10, points: 10, rarity_tier: "green", synced_at: Time.current, icon_url: "http://example.com/icon.png")
+    newer = Achievement.create!(game: "vic3", steam_api_name: "ACH_HIST_NEWER", name: "Newer Unlock", description: "d",
+      global_percent: 10, points: 10, rarity_tier: "green", synced_at: Time.current, icon_url: "http://example.com/icon.png")
+    UserAchievement.create!(user: user, achievement: older, unlocked_at: 2.days.ago)
+    UserAchievement.create!(user: user, achievement: newer, unlocked_at: 1.day.ago)
+
+    get profile_path(user)
+
+    assert_response :success
+    assert_match "Unlock history", response.body
+    assert_operator response.body.index("Newer Unlock"), :<, response.body.index("Older Unlock")
+    assert_select "h2.text-center", text: "Unlock history"
+  end
+
+  test "does not show an 'Unlock history' section for a profile with nothing unlocked yet" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000111", display_name: "FreshProfile", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    Achievement.create!(game: "vic3", steam_api_name: "ACH_HIST_LOCKED", name: "Still Locked", description: "d",
+      global_percent: 10, points: 10, rarity_tier: "green", synced_at: Time.current, icon_url: "http://example.com/icon.png")
+
+    get profile_path(user)
+
+    assert_response :success
+    assert_no_match "Unlock history", response.body
+  end
+
   private
 
   # test.rb sets config.cache_store = :null_store (every read is a miss),
