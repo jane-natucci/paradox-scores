@@ -35,6 +35,13 @@ gem "thruster", require: false
 # Steam Web API client [https://github.com/bhaberer/steam-api]
 gem "steam-api", "~> 1.2"
 
+# Background job processing -- runs in its own dedicated ECS container/
+# process (paradox-scores-sidekiq), not inside the web container, so a
+# heavy job can't OOM the process serving live traffic. Same versions as
+# achievements' existing, proven setup on this same host.
+gem "sidekiq", "~> 8.1"
+gem "sidekiq-scheduler", "~> 6.0"
+
 # OpenAI (ChatGPT) API client [https://github.com/openai/openai-ruby]
 gem "openai"
 

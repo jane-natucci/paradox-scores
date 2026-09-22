@@ -21,6 +21,10 @@
         {
           "name": "DB_USER",
           "value": "paradox_scores"
+        },
+        {
+          "name": "REDIS_URL",
+          "value": "redis://10.0.101.185:6379/2"
         }
       ],
       "secrets": [
@@ -39,6 +43,14 @@
         {
           "name": "OPENAI_API_KEY",
           "valueFrom": "/paradox-scores/openai-api-key"
+        },
+        {
+          "name": "SIDEKIQ_USERNAME",
+          "valueFrom": "/paradox-scores/sidekiq-username"
+        },
+        {
+          "name": "SIDEKIQ_PASSWORD",
+          "valueFrom": "/paradox-scores/sidekiq-password"
         }
       ],
       "essential": true,

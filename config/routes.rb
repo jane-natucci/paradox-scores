@@ -1,7 +1,22 @@
+require "sidekiq/web"
+
+# ECS injects SIDEKIQ_USERNAME/SIDEKIQ_PASSWORD as env vars sourced from
+# SSM Parameter Store in production; local dev falls back to Rails
+# credentials (config/credentials.yml.enc, key: sidekiq.username/password).
+Sidekiq::Web.use(Rack::Auth::Basic) do |username, password|
+  expected_username = ENV.fetch("SIDEKIQ_USERNAME") { Rails.application.credentials.dig(:sidekiq, :username) }
+  expected_password = ENV.fetch("SIDEKIQ_PASSWORD") { Rails.application.credentials.dig(:sidekiq, :password) }
+
+  ActiveSupport::SecurityUtils.secure_compare(username, expected_username) &&
+    ActiveSupport::SecurityUtils.secure_compare(password, expected_password)
+end
+
 Rails.application.routes.draw do
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
+
+  mount Sidekiq::Web => "/sidekiq"
 
   root "home#index"
   post "login", to: "sessions#create"

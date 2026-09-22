@@ -1,6 +1,7 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+Sidekiq.testing!(:fake)
 
 module ActiveSupport
   class TestCase
@@ -11,6 +12,12 @@ module ActiveSupport
 
     # Setup all fixtures in test/fixtures/*.yml for all tests in alphabetical order.
     fixtures :all
+
+    # Sidekiq::Testing.fake! (see above) queues jobs into an in-memory
+    # array per worker class instead of running them -- without clearing,
+    # jobs enqueued by one test would still be sitting there for the next
+    # test in the same process to see.
+    setup { Sidekiq::Worker.clear_all }
 
     # Add more helper methods to be used by all tests here...
 
