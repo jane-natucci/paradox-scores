@@ -6,7 +6,12 @@ class HomeController < ApplicationController
   def index
     if current_user
       RecommendNextAchievements.call(current_user, client_ip: client_ip)
-      @history = current_user.user_achievements.includes(:achievement).order(unlocked_at: :desc).map do |user_achievement|
+      # NULLS LAST -- see AchievementsController#show's comment for why a
+      # plain `order(unlocked_at: :desc)` is wrong here (Postgres sorts
+      # NULL unlocked_at, from Steam unlocks with no reported timestamp,
+      # FIRST in descending order by default).
+      @history = current_user.user_achievements.includes(:achievement)
+                              .order(Arel.sql("unlocked_at DESC NULLS LAST")).map do |user_achievement|
         achievement = user_achievement.achievement
         OpenStruct.new(
           name: achievement.name,

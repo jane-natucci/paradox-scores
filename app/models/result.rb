@@ -25,7 +25,11 @@ class Result < ApplicationRecord
 
   def self.snapshot(user)
     tier = ScoreTier.for(user.score)
-    unlocked = user.user_achievements.includes(:achievement).order(unlocked_at: :desc)
+    # NULLS LAST -- see AchievementsController#show's identical fix for
+    # why a plain `order(unlocked_at: :desc)` is wrong here: Steam doesn't
+    # always report an unlock timestamp, and Postgres's default for DESC
+    # sorts those NULLs first, not last.
+    unlocked = user.user_achievements.includes(:achievement).order(Arel.sql("unlocked_at DESC NULLS LAST"))
 
     create!(
       game: user.game,

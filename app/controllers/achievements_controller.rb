@@ -14,6 +14,14 @@ class AchievementsController < ApplicationController
   def show
     @achievement = Achievement.where(game: current_game[:slug]).find(params[:id])
     @unlock_count = @achievement.user_achievements.count
-    @unlocks = @achievement.user_achievements.includes(:user).order(unlocked_at: :desc).limit(UNLOCKS_LIMIT)
+    # Steam doesn't always report an unlock timestamp (older/legacy unlocks
+    # commonly come back with unlocktime 0 -- see SyncUserSteamAchievements),
+    # leaving unlocked_at null for an otherwise perfectly real unlock.
+    # Plain `order(unlocked_at: :desc)` would put those NULLs FIRST
+    # (Postgres's default for DESC) -- confirmed live: exactly how a
+    # timestamp-less unlock ended up displayed at the very top of this
+    # list. Explicit NULLS LAST instead.
+    @unlocks = @achievement.user_achievements.includes(:user)
+                            .order(Arel.sql("unlocked_at DESC NULLS LAST")).limit(UNLOCKS_LIMIT)
   end
 end

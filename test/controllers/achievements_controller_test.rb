@@ -33,6 +33,26 @@ class AchievementsControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", profile_path(older_user)
   end
 
+  test "GET show sorts a timestamp-less unlock (Steam reports no unlocktime for it) last, not first" do
+    # Confirmed live: eu4.jane.berlin/achievements/315 showed a player with
+    # a null unlocked_at at the very TOP of the list. Postgres sorts NULL
+    # first under a plain `ORDER BY unlocked_at DESC`, not last -- the
+    # unlocked_at: :desc shorthand doesn't add NULLS LAST on its own.
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_NULL_TS", name: "NullTimestamp", description: "d",
+      global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
+    timestamped_user = User.create!(game: "vic3", steam_id: "76500000000000062", display_name: "Timestamped", score: 19,
+                                     recommended_achievement_ids: [], recommendations_source_hash: "x")
+    no_timestamp_user = User.create!(game: "vic3", steam_id: "76500000000000063", display_name: "NoTimestamp", score: 19,
+                                      recommended_achievement_ids: [], recommendations_source_hash: "x")
+    UserAchievement.create!(user: timestamped_user, achievement: achievement, unlocked_at: 1.day.ago)
+    UserAchievement.create!(user: no_timestamp_user, achievement: achievement, unlocked_at: nil)
+
+    get achievement_path(achievement)
+
+    assert_response :success
+    assert_operator response.body.index("Timestamped"), :<, response.body.index("NoTimestamp")
+  end
+
   test "GET show says so when nobody's unlocked it yet" do
     achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_THREE", name: "Three", description: "d",
       global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
