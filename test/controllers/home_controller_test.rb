@@ -31,9 +31,11 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "HOI4 Player", response.body
   end
 
-  test "shows recent unlocks across every live game, newest first, with an absolute cross-subdomain link" do
+  test "shows recent unlocks for current_game only, newest first, with a relative link" do
     vic3_achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_VIC3", name: "Vic3 Ach", description: "d",
       global_percent: 10, points: 10, rarity_tier: "green", synced_at: Time.current, icon_url: "http://example.com/vic3.png")
+    vic3_achievement2 = Achievement.create!(game: "vic3", steam_api_name: "ACH_VIC3_2", name: "Vic3 Ach 2", description: "d",
+      global_percent: 10, points: 10, rarity_tier: "green", synced_at: Time.current, icon_url: "http://example.com/vic3-2.png")
     hoi4_achievement = Achievement.create!(game: "hoi4", steam_api_name: "ACH_HOI4", name: "HOI4 Ach", description: "d",
       global_percent: 10, points: 10, rarity_tier: "green", synced_at: Time.current, icon_url: "http://example.com/hoi4.png")
     vic3_user = User.create!(game: "vic3", steam_id: "76500000000000070", display_name: "Vic3Unlocker", score: 10,
@@ -41,20 +43,20 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     hoi4_user = User.create!(game: "hoi4", steam_id: "76500000000000071", display_name: "HOI4Unlocker", score: 10,
                               recommended_achievement_ids: [], recommendations_source_hash: "x")
     UserAchievement.create!(user: vic3_user, achievement: vic3_achievement, unlocked_at: 2.hours.ago)
-    UserAchievement.create!(user: hoi4_user, achievement: hoi4_achievement, unlocked_at: 1.hour.ago)
+    UserAchievement.create!(user: vic3_user, achievement: vic3_achievement2, unlocked_at: 1.hour.ago)
+    UserAchievement.create!(user: hoi4_user, achievement: hoi4_achievement, unlocked_at: 30.minutes.ago)
 
     get root_path
 
     assert_response :success
     assert_match "Recent unlocks", response.body
     assert_match "Vic3 Ach", response.body
-    assert_match "HOI4 Ach", response.body
-    # The current subdomain (vic3.example.com in tests, see test_helper.rb)
-    # can only serve current_game's own achievements -- a cross-game row
-    # needs an absolute link to the OTHER game's own subdomain, not a
-    # relative achievement_path (which would 404 there).
-    assert_match %(href="https://hoi4.jane.berlin/achievements/#{hoi4_achievement.id}"), response.body
-    assert_operator response.body.index("HOI4 Ach"), :<, response.body.index("Vic3 Ach")
+    assert_match "Vic3 Ach 2", response.body
+    # Only the current subdomain's own game shows here now -- see
+    # HomeController#recent_unlocks.
+    assert_no_match "HOI4 Ach", response.body
+    assert_select "a[href=?]", achievement_path(vic3_achievement)
+    assert_operator response.body.index("Vic3 Ach 2"), :<, response.body.index(">Vic3 Ach<")
   end
 
   test "excludes an unlock older than the 2-week recent-unlocks window" do

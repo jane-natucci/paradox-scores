@@ -10,13 +10,11 @@ class HomeController < ApplicationController
   # render an enormous page.
   RECENT_UNLOCKS_WINDOW = 2.weeks
   RECENT_UNLOCKS_MAX = 100
-  # This feed is identical for every visitor of every game's subdomain
-  # (cross-game by design -- see #recent_cross_game_unlocks), so it's
-  # cached under one shared key rather than per-game like
-  # LeaderboardController's own cache: recomputing the same query
-  # separately for each subdomain would be pure waste. Short expiry
-  # (unlike the leaderboard's 1 hour) since the whole point of this
-  # feed is to read as current activity.
+  # Per-game cache key -- matches LeaderboardController/ProfileController's
+  # own cache-key pattern, required since this is one shared process/cache
+  # store across every game subdomain. Short expiry (unlike the
+  # leaderboard's 1 hour) since the whole point of this feed is to read
+  # as current activity.
   RECENT_UNLOCKS_CACHE_EXPIRY = 5.minutes
 
   def index
@@ -42,52 +40,46 @@ class HomeController < ApplicationController
       end
     else
       @recent_results = Result.where(game: current_game[:slug]).order(created_at: :desc).limit(RECENT_RESULTS_LIMIT)
-      @recent_unlocks = Rails.cache.fetch("home/recent_unlocks", expires_in: RECENT_UNLOCKS_CACHE_EXPIRY) do
-        recent_cross_game_unlocks
+      @recent_unlocks = Rails.cache.fetch("home/recent_unlocks/#{current_game[:slug]}", expires_in: RECENT_UNLOCKS_CACHE_EXPIRY) do
+        recent_unlocks
       end
     end
   end
 
   private
 
-  # Individual achievement unlocks across every live game, newest first --
-  # deliberately NOT scoped to current_game, unlike everything else this
-  # controller/app renders. The homepage wants to read as "this whole
-  # project is active," which showing only current_game's own trickle of
-  # unlocks wouldn't convey nearly as well as the real, combined activity
-  # across all 6 games.
+  # Individual achievement unlocks for current_game only, newest first --
+  # was deliberately cross-game (every live game's unlocks, mixed
+  # together) so the homepage would read as "this whole project is
+  # active," but that made a visitor's own game look quieter than it
+  # actually is, buried under other games' activity. Scoped like
+  # everything else this controller/app renders now.
   #
-  # Plain hashes with absolute cross-subdomain URLs, not ActiveRecord
-  # objects or this app's usual relative achievement_path/profile_path --
-  # an achievement/profile rendered here can belong to a DIFFERENT game
-  # than the one currently being viewed, and both of those routes are
-  # scoped to current_game on the receiving end (see AchievementsController#show,
-  # ProfileController#show), so a relative link would 404 for any
-  # cross-game row. Selected columns directly via #pluck, one query, no
-  # per-row N+1 -- same reasoning as LeaderboardController's own queries.
-  def recent_cross_game_unlocks
+  # Plain hashes via #pluck (one query, no per-row N+1 -- same reasoning
+  # as LeaderboardController's own queries), not ActiveRecord objects, but
+  # a relative achievement_path now that every row is guaranteed to belong
+  # to current_game (see AchievementsController#show, scoped the same way
+  # on the receiving end).
+  def recent_unlocks
     rows = UserAchievement
       .joins(:user, :achievement)
-      .where(achievements: { game: Game::LIVE_SLUGS })
+      .where(achievements: { game: current_game[:slug] })
       .where(unlocked_at: RECENT_UNLOCKS_WINDOW.ago..)
       .order(Arel.sql("user_achievements.unlocked_at DESC"))
       .limit(RECENT_UNLOCKS_MAX)
       .pluck(
         Arel.sql(<<~SQL)
-          achievements.id, achievements.game, achievements.name, achievements.icon_url,
-          users.id, users.display_name, users.avatar_url, user_achievements.unlocked_at
+          achievements.id, achievements.name, achievements.icon_url,
+          users.display_name, user_achievements.unlocked_at
         SQL
       )
 
-    rows.map do |achievement_id, game_slug, achievement_name, icon_url, user_id, display_name, avatar_url, unlocked_at|
+    rows.map do |achievement_id, achievement_name, icon_url, display_name, unlocked_at|
       {
-        achievement_url: "https://#{game_slug}.jane.berlin/achievements/#{achievement_id}",
+        achievement_path: achievement_path(achievement_id),
         achievement_name: achievement_name,
         icon_url: icon_url,
-        profile_url: "https://#{game_slug}.jane.berlin/profile/#{user_id}",
         display_name: display_name,
-        avatar_url: avatar_url,
-        game_abbreviation: ApplicationHelper::GAME_ABBREVIATIONS.fetch(game_slug, game_slug),
         unlocked_at: unlocked_at
       }
     end
