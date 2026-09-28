@@ -13,11 +13,15 @@ class ResultsController < ApplicationController
     # current_game's own, since nothing above actually checked that.
     # Bounce to the correct subdomain instead of silently showing it.
     unless @result.game == current_game[:slug]
-      # allow_other_host: safe here specifically because @result.game is
-      # never raw user input -- it's always one of our own game slugs
-      # (see Game::ALL), the exact same set current_game itself resolves
-      # from, not an arbitrary host an attacker could point elsewhere.
-      return redirect_to "https://#{@result.game}.jane.berlin#{result_path(@result)}", allow_other_host: true
+      # Result#game has no DB/model-level constraint tying it to a real
+      # game slug -- resolve it through Game.find_by_subdomain (the same
+      # lookup current_game itself goes through) rather than interpolating
+      # it directly, so a corrupted/unexpected value 404s instead of ever
+      # building a redirect to an arbitrary host.
+      game = Game.find_by_subdomain(@result.game) or raise ActionController::RoutingError, "Unknown game: #{@result.game}"
+      # allow_other_host: safe -- game[:slug] just came from that fixed,
+      # known-good lookup above, never straight from @result.game/params.
+      return redirect_to "https://#{game[:slug]}.jane.berlin#{result_path(@result)}", allow_other_host: true
     end
 
     # The user this result was snapshotted from may since have been

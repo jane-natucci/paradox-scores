@@ -50,6 +50,20 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "404s (does not redirect anywhere) for a result whose game isn't a real game slug" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000101", display_name: "Corrupt", score: 10,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+    # Result#game has no DB/model-level constraint -- force an invalid
+    # value directly (bypassing validations) to exercise the safety net
+    # in ResultsController#show, not just the normal cross-game path.
+    result.update_column(:game, "not_a_real_game")
+
+    get result_path(result)
+
+    assert_response :not_found
+  end
+
   test "redirects to the correct subdomain for a result belonging to a different game" do
     hoi4_user = User.create!(game: "hoi4", steam_id: "76500000000000099", display_name: "HOI4 Result", score: 50,
                               recommended_achievement_ids: [], recommendations_source_hash: "x")
