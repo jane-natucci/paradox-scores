@@ -7,6 +7,19 @@ class ResultsController < ApplicationController
 
   def show
     @result = Result.find(params[:id])
+    # Every game's Results share one table/id-space -- a result id that
+    # happens to belong to a DIFFERENT game (typed/guessed, or an old link
+    # to the wrong subdomain) would otherwise render here as if it were
+    # current_game's own, since nothing above actually checked that.
+    # Bounce to the correct subdomain instead of silently showing it.
+    unless @result.game == current_game[:slug]
+      # allow_other_host: safe here specifically because @result.game is
+      # never raw user input -- it's always one of our own game slugs
+      # (see Game::ALL), the exact same set current_game itself resolves
+      # from, not an arbitrary host an attacker could point elsewhere.
+      return redirect_to "https://#{@result.game}.jane.berlin#{result_path(@result)}", allow_other_host: true
+    end
+
     # The user this result was snapshotted from may since have been
     # deleted (Result rows are permanent, independent of User) -- in that
     # case there's simply no profile to link the header's name/avatar to.

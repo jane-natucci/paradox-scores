@@ -35,8 +35,16 @@ class ApplicationController < ActionController::Base
   # that mutate a result on the requester's behalf -- "suggest something
   # harder" and "request recalculation" -- should only ever be triggerable
   # by the person the result belongs to, not any visitor who opens the link.
+  #
+  # The game check matters on its own, not just as a belt-and-braces
+  # extra: the same real Steam account has a separate User row per game
+  # (see User's uniqueness on [game, steam_id]), so the same person could
+  # otherwise trigger these against, say, an eu4 result while browsing on
+  # vic3.jane.berlin with their vic3 session -- current_user is already
+  # scoped to current_game, but nothing here previously confirmed the
+  # RESULT was too.
   def current_user_owns_result?(result)
-    current_user && current_user.steam_id == result.steam_id
+    current_user && current_user.steam_id == result.steam_id && result.game == current_game[:slug]
   end
 
   # CloudFront's "Managed-AllViewer" origin request policy forwards this

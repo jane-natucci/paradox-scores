@@ -50,6 +50,16 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "redirects to the correct subdomain for a result belonging to a different game" do
+    hoi4_user = User.create!(game: "hoi4", steam_id: "76500000000000099", display_name: "HOI4 Result", score: 50,
+                              recommended_achievement_ids: [], recommendations_source_hash: "x")
+    hoi4_result = Result.snapshot(hoi4_user)
+
+    get result_path(hoi4_result) # host is vic3.example.com by default, see test_helper.rb
+
+    assert_redirected_to "https://hoi4.jane.berlin#{result_path(hoi4_result)}"
+  end
+
   test "shows the header avatar/name as a link to that user's profile, even to a logged-out visitor" do
     user = User.create!(game: "vic3", steam_id: "76500000000000093", display_name: "AnyViewer2", score: 100,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
@@ -262,6 +272,24 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to result_path(result)
     assert_empty result.reload.harder_snapshot
+  end
+
+  test "POST harder is a no-op for the same real steam_id's OTHER-game result -- current_user_owns_result? checks game too" do
+    steam_id = "76500000000000100"
+    hoi4_user = User.create!(game: "hoi4", steam_id: steam_id, display_name: "SamePersonHOI4", score: 0,
+                              recommended_achievement_ids: [], recommendations_source_hash: "x")
+    Achievement.create!(game: "hoi4", steam_api_name: "ACH_HARDER_HOI4", name: "Harder HOI4", description: "d",
+      global_percent: 3, points: 60, rarity_tier: "red", difficulty_points: 39, difficulty_tier: "medium", synced_at: Time.current)
+    hoi4_result = Result.snapshot(hoi4_user)
+    # Same steam_id, but a separate vic3 User row/session (see User's
+    # uniqueness on [game, steam_id]) -- host stays vic3.example.com.
+    User.create!(game: "vic3", steam_id: steam_id, display_name: "SamePersonVic3", score: 0,
+                 recommended_achievement_ids: [], recommendations_source_hash: "x")
+    log_in_as(steam_id, display_name: "SamePersonVic3")
+
+    post harder_result_path(hoi4_result)
+
+    assert_empty hoi4_result.reload.harder_snapshot
   end
 
   test "hides Request recalculation when nothing has changed since this result" do
