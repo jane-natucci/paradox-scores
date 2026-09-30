@@ -2,6 +2,11 @@ require "ostruct"
 
 class HomeController < ApplicationController
   RECENT_RESULTS_LIMIT = 8
+  # Off for now -- the logged-out homepage (login form + Recently
+  # calculated + Recent unlocks) felt crowded with all three at once.
+  # The feature itself is untouched, just not assigned/rendered while
+  # this is false; flip it back on to bring it back.
+  SHOW_RECENT_UNLOCKS = false
   # How many unlock rows show before "Show more" reveals the rest.
   RECENT_UNLOCKS_VISIBLE_LIMIT = 10
   # "Show more" only ever reveals what's already loaded -- bounded by
@@ -40,8 +45,10 @@ class HomeController < ApplicationController
       end
     else
       @recent_results = Result.where(game: current_game[:slug]).order(created_at: :desc).limit(RECENT_RESULTS_LIMIT)
-      @recent_unlocks = Rails.cache.fetch("home/recent_unlocks/#{current_game[:slug]}", expires_in: RECENT_UNLOCKS_CACHE_EXPIRY) do
-        recent_unlocks
+      if SHOW_RECENT_UNLOCKS
+        @recent_unlocks = Rails.cache.fetch("home/recent_unlocks/#{current_game[:slug]}", expires_in: RECENT_UNLOCKS_CACHE_EXPIRY) do
+          recent_unlocks
+        end
       end
     end
   end

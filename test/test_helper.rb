@@ -35,6 +35,18 @@ module ActiveSupport
       mod.singleton_class.define_method(method_name, original)
     end
 
+    # Swap a constant (e.g. a controller's feature flag) for the duration
+    # of the block, same swap-and-restore shape as stub_module_method.
+    def stub_const(mod, const_name, value)
+      original = mod.const_get(const_name)
+      mod.send(:remove_const, const_name)
+      mod.const_set(const_name, value)
+      yield
+    ensure
+      mod.send(:remove_const, const_name)
+      mod.const_set(const_name, original)
+    end
+
     # For tests that need to exercise a retry loop's give-up-eventually
     # path without actually waiting out its backoff delays.
     def without_sleep(klass)
