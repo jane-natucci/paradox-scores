@@ -20,6 +20,10 @@ class RecommendNextAchievements
   # #candidate_pool, which spreads this across difficulty tiers rather
   # than just taking the hardest N) keeps this bounded.
   CANDIDATE_LIMIT = 60
+  # See #fetch_recommendation -- one retry means two attempts total.
+  MAX_ATTEMPTS = 2
+  # How much of a bad model response to keep in the log / Sentry extra.
+  RAW_LOG_LIMIT = 1000
 
   def self.call(user, client_ip:)
     new(user, client_ip: client_ip).call
@@ -118,33 +122,33 @@ class RecommendNextAchievements
     Achievement::DIFFICULTY_TIERS_ASCENDING.first(Achievement.tier_ceiling_for(user) + 1).last(3)
   end
 
+  # One retry on an unusable response (not valid JSON, wrong shape, or too
+  # few picks matching real achievement ids) -- confirmed live on
+  # eu4.jane.berlin that the model occasionally answers with something
+  # that parses but doesn't validate, which used to silently drop a player
+  # to the generic fallback with nothing logged to say why. Each attempt
+  # is a real OpenAI call, so each one consumes a rate-limit slot. A rate
+  # limit or an exception is not retried: the former is deliberate, and
+  # the latter (missing key, network failure) isn't something an
+  # immediate second try fixes.
   def fetch_recommendation(locked)
-    RecommendationRateLimiter.consume!(client_ip)
+    last_problem = nil
+    last_content = nil
 
-    response = client.chat.completions.create(
-      model: MODEL,
-      max_completion_tokens: 900,
-      reasoning_effort: "minimal",
-      messages: [
-        { role: "system", content: system_prompt },
-        { role: "user", content: prompt(locked) }
-      ]
-    )
+    MAX_ATTEMPTS.times do |index|
+      RecommendationRateLimiter.consume!(client_ip)
+      last_content = request_content(locked)
+      result, last_problem = parse_recommendation(last_content, locked)
+      return result if result
 
-    content = response.choices.first.message.content.to_s.strip
-      .sub(/\A```(?:json)?\n?/, "").sub(/```\z/, "")
-    parsed = JSON.parse(content)
-    return nil unless parsed.is_a?(Hash) && parsed["picks"].is_a?(Array)
+      Rails.logger.warn(
+        "RecommendNextAchievements: unusable AI response for user #{user.id} " \
+        "(attempt #{index + 1}/#{MAX_ATTEMPTS}): #{last_problem} -- raw: #{last_content.truncate(RAW_LOG_LIMIT).inspect}"
+      )
+    end
 
-    by_name = locked.index_by(&:steam_api_name)
-    ids = parsed["picks"].filter_map { |name| by_name[name]&.id }.uniq.first(3)
-    # A hallucinated or duplicate name silently dropping out shouldn't
-    # mean settling for fewer than 3 -- fall back instead (which reliably
-    # fills 3 from the real pool) whenever the pool actually had that many
-    # to offer.
-    return nil if ids.size < [ by_name.size, 3 ].min
-
-    { ids: ids, why: parsed["why"].to_s.strip.presence }
+    report_unusable_response(last_problem, last_content)
+    nil
   rescue RecommendationRateLimiter::LimitReached
     # Expected under load, self-heals at midnight -- not worth an alert.
     nil
@@ -156,6 +160,52 @@ class RecommendNextAchievements
     Rails.logger.error("RecommendNextAchievements#fetch_recommendation failed for user #{user.id}: #{e.class}: #{e.message}")
     Sentry.capture_exception(e) if defined?(Sentry) && Sentry.initialized?
     nil
+  end
+
+  def request_content(locked)
+    response = client.chat.completions.create(
+      model: MODEL,
+      max_completion_tokens: 900,
+      reasoning_effort: "minimal",
+      messages: [
+        { role: "system", content: system_prompt },
+        { role: "user", content: prompt(locked) }
+      ]
+    )
+
+    response.choices.first.message.content.to_s.strip
+      .sub(/\A```(?:json)?\n?/, "").sub(/```\z/, "")
+  end
+
+  # Returns [result, nil] on success, or [nil, "why it was unusable"].
+  def parse_recommendation(content, locked)
+    parsed = JSON.parse(content)
+    return [ nil, "JSON was not an object with a \"picks\" array" ] unless parsed.is_a?(Hash) && parsed["picks"].is_a?(Array)
+
+    by_name = locked.index_by(&:steam_api_name)
+    ids = parsed["picks"].filter_map { |name| by_name[name]&.id }.uniq.first(3)
+    # A hallucinated or duplicate name silently dropping out shouldn't
+    # mean settling for fewer than 3 -- treat it as unusable instead
+    # (the fallback reliably fills 3 from the real pool) whenever the
+    # pool actually had that many to offer.
+    needed = [ by_name.size, 3 ].min
+    if ids.size < needed
+      return [ nil, "only #{ids.size} of #{needed} picks matched real achievement ids (picks: #{parsed["picks"].inspect})" ]
+    end
+
+    [ { ids: ids, why: parsed["why"].to_s.strip.presence }, nil ]
+  rescue JSON::ParserError => e
+    [ nil, "not valid JSON (#{e.message.truncate(120)})" ]
+  end
+
+  def report_unusable_response(problem, content)
+    return unless defined?(Sentry) && Sentry.initialized?
+
+    Sentry.capture_message(
+      "RecommendNextAchievements gave up after #{MAX_ATTEMPTS} unusable AI responses",
+      level: :warning,
+      extra: { user_id: user.id, problem: problem, raw_response: content.to_s.truncate(RAW_LOG_LIMIT) }
+    )
   end
 
   # Deliberately does NOT just sort the whole (already tier-balanced)

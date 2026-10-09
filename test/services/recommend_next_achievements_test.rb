@@ -117,14 +117,17 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
   end
 
   test "recomputes once a new achievement is actually unlocked" do
-    fake = call_with_fake_client(%({"picks": ["ACH_A"], "why": "Because."}))
+    fake = call_with_fake_client(%({"picks": ["ACH_B", "ACH_A"], "why": "Because."}))
+    assert_equal 1, fake.call_count
     UserAchievement.create!(user: @user, achievement: @a, unlocked_at: Time.current)
 
     generator = RecommendNextAchievements.new(@user.reload, client_ip: "1.2.3.4")
     generator.define_singleton_method(:client) { fake }
     generator.call
 
-    assert_equal 2, fake.call_count
+    # Not pinned to exactly 2: with @a now unlocked the same canned reply
+    # may or may not validate against the new pool (and a miss retries).
+    assert_operator fake.call_count, :>, 1
   end
 
   test "fallback favors tiers near the player's frontier instead of collapsing to the single hardest one" do
@@ -335,6 +338,109 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
     assert_equal [ @b.id, @a.id ], @user.recommended_achievement_ids
     assert_equal "Because.", @user.recommended_reason
     assert_not_nil @user.recommendations_source_hash
+  end
+
+  # Hands back each queued response in turn (repeating the last one).
+  class SequenceClient
+    attr_reader :call_count
+
+    def initialize(*contents)
+      @contents = contents
+      @call_count = 0
+    end
+
+    def chat = self
+    def completions = self
+
+    def create(**)
+      content = @contents[[ @call_count, @contents.size - 1 ].min]
+      @call_count += 1
+      OpenStruct.new(choices: [ OpenStruct.new(message: OpenStruct.new(content: content)) ])
+    end
+  end
+
+  def call_with_client(client)
+    generator = RecommendNextAchievements.new(@user, client_ip: "1.2.3.4")
+    generator.define_singleton_method(:client) { client }
+    generator.call
+  end
+
+  def capture_rails_log
+    io = StringIO.new
+    original = Rails.logger
+    Rails.logger = ActiveSupport::Logger.new(io)
+    yield
+    io.string
+  ensure
+    Rails.logger = original
+  end
+
+  test "retries once when the first response is unusable, and uses a valid second one" do
+    client = SequenceClient.new(%({"picks": ["ACH_A", "ACH_MADE_UP"], "why": "Nope."}), %({"picks": ["ACH_B", "ACH_A"], "why": "Second time."}))
+
+    call_with_client(client)
+
+    @user.reload
+    assert_equal 2, client.call_count
+    assert_equal [ @b.id, @a.id ], @user.recommended_achievement_ids
+    assert_equal "Second time.", @user.recommended_reason
+    assert_not_nil @user.recommendations_source_hash
+    # Each attempt is a real OpenAI call, so each consumes a rate-limit slot.
+    assert_equal 2, IpRecommendationCount.find_by!(ip_address: "1.2.3.4", date: Date.current).count
+  end
+
+  test "retries once on invalid JSON too" do
+    client = SequenceClient.new("not json", %({"picks": ["ACH_B", "ACH_A"], "why": "Recovered."}))
+
+    call_with_client(client)
+
+    assert_equal 2, client.call_count
+    assert_equal "Recovered.", @user.reload.recommended_reason
+  end
+
+  test "gives up after one retry, falls back, and leaves the source hash stale so the next call retries" do
+    client = SequenceClient.new(%({"picks": ["ACH_MADE_UP"], "why": "Bad."}))
+
+    call_with_client(client)
+
+    @user.reload
+    assert_equal 2, client.call_count
+    assert_match(/near your current frontier/, @user.recommended_reason)
+    assert_nil @user.recommendations_source_hash
+  end
+
+  test "logs the raw response and why it was unusable, for every failed attempt" do
+    client = SequenceClient.new(%({"picks": ["ACH_A", "ACH_MADE_UP"], "why": "Bad."}), "not json at all")
+
+    output = capture_rails_log { call_with_client(client) }
+
+    assert_match(%r{attempt 1/2.*only 1 of 2 picks matched real achievement ids.*ACH_MADE_UP}, output)
+    assert_match(/attempt 2\/2.*not valid JSON.*not json at all/, output)
+  end
+
+  test "reports to Sentry once, after the retry also fails, with the raw response" do
+    reported = []
+    client = SequenceClient.new(%({"picks": []}))
+
+    stub_module_method(Sentry, :initialized?, true) do
+      stub_module_method(Sentry, :capture_message, ->(message, **options) { reported << [ message, options ] }) do
+        call_with_client(client)
+      end
+    end
+
+    assert_equal 1, reported.size
+    message, options = reported.first
+    assert_match(/gave up after 2 unusable/, message)
+    assert_equal @user.id, options[:extra][:user_id]
+    assert_match(/picks/, options[:extra][:raw_response])
+  end
+
+  test "does not retry after an exception" do
+    raising = RaisingClient.new
+
+    call_with_client(raising)
+
+    assert_equal 1, raising.call_count
   end
 
   test "advances recommendations_source_hash normally after a successful AI pick" do
