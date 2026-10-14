@@ -115,35 +115,6 @@ module ApplicationHelper
     current_game[:short_name] || current_game[:name]
   end
 
-  # Short, commonly-used abbreviations for the "Now available for..."
-  # banner (see #other_live_games_by_activity) -- deliberately separate
-  # from Game::ALL's own :short_name (used only for EU4's branding parity
-  # with eu4.jane.berlin's established copy, see brand_name above), so
-  # adding an entry here can't accidentally change any other page's
-  # existing branding for that game.
-  GAME_ABBREVIATIONS = {
-    "vic3" => "Vic3",
-    "hoi4" => "HOI4",
-    "ck3" => "CK3",
-    "ck2" => "CK2",
-    "eu5" => "EU5",
-    "eu4" => "EU4"
-  }.freeze
-
-  def game_abbreviation(game)
-    GAME_ABBREVIATIONS.fetch(game[:slug], game[:name])
-  end
-
-  # Other live games, most-calculated-for first -- drives the "Now
-  # available for..." banner in shared/_header.html.erb. Ordered by
-  # Result count, not Game::ALL's fixed order or alphabetically, so the
-  # banner reflects which games are actually active right now.
-  def other_live_games_by_activity
-    other_slugs = Game::LIVE_SLUGS - [ current_game[:slug] ]
-    counts = Result.where(game: other_slugs).group(:game).count
-    other_slugs.sort_by { |slug| -(counts[slug] || 0) }.map { |slug| Game.find_by_slug!(slug) }
-  end
-
   def wiki_difficulty_url(item)
     return unless item.difficulty_tier
 

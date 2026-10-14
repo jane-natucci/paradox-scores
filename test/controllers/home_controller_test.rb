@@ -183,21 +183,4 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", achievement_path(achievement)
     assert_no_match "achievements.jane.berlin/achievement/", response.body
   end
-
-  test "shows a 'now available for' banner linking to every other live game, excluding the current one" do
-    get root_path
-
-    assert_response :success
-    assert_match "New: now available for", response.body
-    # The page's <link rel="canonical"> legitimately points at
-    # vic3.jane.berlin -- checking for the game as *link text* (only the
-    # banner ever renders an abbreviation as a link's visible content)
-    # rather than any href avoids a false match on that unrelated tag.
-    assert_no_match ">Vic3</a>", response.body
-    assert_match %(href="https://hoi4.jane.berlin">HOI4</a>), response.body
-    assert_match %(href="https://ck3.jane.berlin">CK3</a>), response.body
-    assert_match %(href="https://ck2.jane.berlin">CK2</a>), response.body
-    assert_match %(href="https://eu5.jane.berlin">EU5</a>), response.body
-    assert_match %(href="https://eu4.jane.berlin">EU4</a>), response.body
-  end
 end
