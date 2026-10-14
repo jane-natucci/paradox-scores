@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_13_075100) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_14_023321) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -56,6 +56,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_13_075100) do
     t.string "ip_address", null: false
     t.datetime "updated_at", null: false
     t.index ["date", "ip_address"], name: "index_ip_recommendation_counts_on_date_and_ip_address", unique: true
+  end
+
+  create_table "news_posts", force: :cascade do |t|
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "published_at"
+    t.string "title", null: false
+    t.datetime "updated_at", null: false
+    t.index ["published_at"], name: "index_news_posts_on_published_at"
   end
 
   create_table "results", force: :cascade do |t|

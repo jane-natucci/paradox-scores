@@ -23,3 +23,18 @@
     -webkit-text-fill-color: currentColor;
   }
 }
+
+/* News post bodies: rendered markdown (NewsHelper#render_news_body), so
+   plain elements -- Tailwind's reset leaves them unstyled. */
+.news-body { color: var(--color-neutral-300); line-height: 1.65; }
+.news-body > * + * { margin-top: 0.9rem; }
+.news-body a { color: var(--color-neutral-100); text-decoration: underline; text-decoration-color: var(--color-neutral-600); }
+.news-body a:hover { color: #fff; }
+.news-body ul { list-style: disc; padding-left: 1.4rem; }
+.news-body ol { list-style: decimal; padding-left: 1.4rem; }
+.news-body li + li { margin-top: 0.35rem; }
+.news-body h1, .news-body h2, .news-body h3 { color: var(--color-neutral-100); font-weight: 600; }
+.news-body img { max-width: 100%; border-radius: 0.5rem; }
+.news-body code { background: var(--color-neutral-800); border-radius: 0.25rem; padding: 0.1rem 0.3rem; font-size: 0.9em; }
+.news-body table { border-collapse: collapse; }
+.news-body th, .news-body td { border: 1px solid var(--color-neutral-800); padding: 0.3rem 0.6rem; }

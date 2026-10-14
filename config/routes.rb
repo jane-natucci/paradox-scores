@@ -31,4 +31,5 @@ Rails.application.routes.draw do
   get "profile/:id", to: "profile#show", as: :profile
   get "leaderboard", to: "leaderboard#index", as: :leaderboard
   get "achievements/:id", to: "achievements#show", as: :achievement
+  resources :news, only: [ :index, :show ]
 end

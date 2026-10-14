@@ -1,0 +1,26 @@
+<%= render "shared/header" %>
+
+<section>
+  <p class="text-xs font-semibold tracking-wide text-neutral-500 uppercase">Updates</p>
+  <h2 class="text-2xl font-semibold text-neutral-100 mt-1">News</h2>
+  <p class="text-neutral-400 text-sm mt-2">What's new with Achievement ChainZ and its sibling apps.</p>
+
+  <% if @news_posts.any? %>
+    <div class="mt-8 flex flex-col gap-4">
+      <% @news_posts.each do |post| %>
+        <article class="bg-neutral-900 border border-neutral-800 rounded-lg p-5">
+          <h3 class="text-lg font-semibold">
+            <%= link_to post.title, news_path(post), class: "text-neutral-100 hover:text-white hover:underline" %>
+          </h3>
+          <p class="text-xs font-semibold tracking-wide text-neutral-500 uppercase mt-1"><%= post.published_at.strftime("%B %-d, %Y") %></p>
+          <p class="text-neutral-400 text-sm mt-3"><%= truncate(strip_tags(post.body), length: 280, separator: " ") %></p>
+        </article>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="mt-8 text-center text-neutral-500">
+      <h3 class="text-neutral-300 font-semibold">No news yet</h3>
+      <p class="text-sm mt-1">Check back soon for updates.</p>
+    </div>
+  <% end %>
+</section>

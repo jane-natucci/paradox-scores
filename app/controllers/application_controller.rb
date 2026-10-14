@@ -7,7 +7,7 @@ class ApplicationController < ActionController::Base
 
   before_action :set_current_game!
 
-  helper_method :current_user, :current_game, :current_user_owns_result?
+  helper_method :current_user, :current_game, :current_user_owns_result?, :news_unread?
 
   private
 
@@ -45,6 +45,23 @@ class ApplicationController < ActionController::Base
   # RESULT was too.
   def current_user_owns_result?(result)
     current_user && current_user.steam_id == result.steam_id && result.game == current_game[:slug]
+  end
+
+  # The red dot on the News link. Only the newest post ever counts as
+  # unread -- everything before it is treated as already read, so a first
+  # visit shows one new post, not a backlog. There are no real accounts,
+  # so a cookie remembers the newest post seen, on .jane.berlin so that
+  # reading it on one game's site clears the dot on the others too.
+  NEWS_SEEN_COOKIE = :paradox_news_seen
+
+  def news_unread?
+    latest = NewsPost.latest
+    latest.present? && cookies[NEWS_SEEN_COOKIE].to_i != latest.id
+  end
+
+  def mark_news_read
+    latest = NewsPost.latest or return
+    cookies[NEWS_SEEN_COOKIE] = { value: latest.id.to_s, expires: 2.years, domain: :all, same_site: :lax }
   end
 
   # CloudFront's "Managed-AllViewer" origin request policy forwards this

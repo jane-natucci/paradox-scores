@@ -1,0 +1,11 @@
+<%= render "shared/header" %>
+
+<article>
+  <p class="text-sm"><%= link_to "← Back to News", news_index_path, class: "text-neutral-500 hover:text-neutral-300 hover:underline" %></p>
+  <p class="text-xs font-semibold tracking-wide text-neutral-500 uppercase mt-6"><%= @news_post.published_at.strftime("%B %-d, %Y") %></p>
+  <h2 class="text-2xl font-semibold text-neutral-100 mt-1"><%= @news_post.title %></h2>
+
+  <div class="news-body bg-neutral-900 border border-neutral-800 rounded-lg p-5 mt-6">
+    <%= render_news_body(@news_post.body) %>
+  </div>
+</article>
