@@ -1,6 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Same show/hide timing as achievementchai.nz's wall-popup controller --
+// Same show/hide timing as achievements.jane.berlin's wall-popup controller --
 // a short show delay avoids flashing tooltips while the mouse just passes
 // over several tiles, and a longer hide grace period keeps the tooltip
 // up briefly after the mouse leaves (e.g. to reach the wiki link inside
