@@ -2,11 +2,12 @@ require "ostruct"
 
 class HomeController < ApplicationController
   RECENT_RESULTS_LIMIT = 8
-  # Off for now -- the logged-out homepage (login form + Recently
-  # calculated + Recent unlocks) felt crowded with all three at once.
-  # The feature itself is untouched, just not assigned/rendered while
-  # this is false; flip it back on to bring it back.
-  SHOW_RECENT_UNLOCKS = false
+  # On. It was switched off on 2026-10-01 because the logged-out homepage
+  # (login form + Recently calculated + Recent unlocks) felt crowded with
+  # all three at once, and switched back on for now on 2026-10-19. The
+  # feature itself is untouched either way: while this is false the unlocks
+  # are just not assigned or rendered. Set it to false to hide them again.
+  SHOW_RECENT_UNLOCKS = true
   # How many unlock rows show before "Show more" reveals the rest.
   RECENT_UNLOCKS_VISIBLE_LIMIT = 10
   # "Show more" only ever reveals what's already loaded -- bounded by

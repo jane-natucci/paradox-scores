@@ -31,8 +31,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "HOI4 Player", response.body
   end
 
-  test "hides recent unlocks by default, even when there are some to show" do
-    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_HIDDEN", name: "Hidden Unlock", description: "d",
+  test "shows recent unlocks by default" do
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_SHOWN", name: "Shown Unlock", description: "d",
       global_percent: 10, points: 10, rarity_tier: "green", synced_at: Time.current, icon_url: "http://example.com/icon.png")
     user = User.create!(game: "vic3", steam_id: "76500000000000074", display_name: "Unlocker", score: 10,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
@@ -41,14 +41,26 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
+    assert_match "Recent unlocks", response.body
+    assert_match "Shown Unlock", response.body
+  end
+
+  test "can be switched off again with HomeController::SHOW_RECENT_UNLOCKS, even when there are unlocks to show" do
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_HIDDEN", name: "Hidden Unlock", description: "d",
+      global_percent: 10, points: 10, rarity_tier: "green", synced_at: Time.current, icon_url: "http://example.com/icon.png")
+    user = User.create!(game: "vic3", steam_id: "76500000000000075", display_name: "Unlocker", score: 10,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    UserAchievement.create!(user: user, achievement: achievement, unlocked_at: 1.hour.ago)
+
+    stub_const(HomeController, :SHOW_RECENT_UNLOCKS, false) { get root_path }
+
+    assert_response :success
     assert_no_match "Recent unlocks", response.body
     assert_no_match "Hidden Unlock", response.body
   end
 
-  # HomeController::SHOW_RECENT_UNLOCKS is off by default (see that
-  # constant's comment) -- the feature underneath is otherwise untouched,
-  # so these flip it back on for the duration of the test rather than
-  # deleting the coverage, the same way it'd be flipped back on for real.
+  # HomeController::SHOW_RECENT_UNLOCKS is on (see that constant's comment);
+  # the test above keeps the off switch covered.
   test "shows recent unlocks for current_game only, newest first, with a relative link" do
     vic3_achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_VIC3", name: "Vic3 Ach", description: "d",
       global_percent: 10, points: 10, rarity_tier: "green", synced_at: Time.current, icon_url: "http://example.com/vic3.png")
@@ -64,7 +76,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     UserAchievement.create!(user: vic3_user, achievement: vic3_achievement2, unlocked_at: 1.hour.ago)
     UserAchievement.create!(user: hoi4_user, achievement: hoi4_achievement, unlocked_at: 30.minutes.ago)
 
-    stub_const(HomeController, :SHOW_RECENT_UNLOCKS, true) { get root_path }
+    get root_path
 
     assert_response :success
     assert_match "Recent unlocks", response.body
@@ -84,7 +96,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
     UserAchievement.create!(user: user, achievement: achievement, unlocked_at: 3.weeks.ago)
 
-    stub_const(HomeController, :SHOW_RECENT_UNLOCKS, true) { get root_path }
+    get root_path
 
     assert_response :success
     assert_no_match "Old Unlock", response.body
@@ -99,7 +111,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
     achievements.each_with_index { |achievement, i| UserAchievement.create!(user: user, achievement: achievement, unlocked_at: i.hours.ago) }
 
-    stub_const(HomeController, :SHOW_RECENT_UNLOCKS, true) { get root_path }
+    get root_path
 
     assert_response :success
     assert_match "Show more", response.body
