@@ -11,6 +11,19 @@ class AchievementsController < ApplicationController
   # in this app: cap the query, not just the render.
   UNLOCKS_LIMIT = 50
 
+  # Every achievement of this game, for the search box that opens on "f" (see
+  # achievement_search_controller.js). Public data, same as the show page, and the
+  # same for every visitor of a game, so browsers may keep it a while (private on
+  # purpose: one CDN cache entry must never serve another game's list).
+  def index
+    expires_in 10.minutes
+    achievements = Achievement.where(game: current_game[:slug]).order(:name).map do |achievement|
+      { id: achievement.id, name: achievement.name, description: achievement.description,
+        icon_url: achievement.icon_url, tier: helpers.achievement_tier_label(achievement) }
+    end
+    render json: achievements
+  end
+
   def show
     @achievement = Achievement.where(game: current_game[:slug]).find(params[:id])
     @unlock_count = @achievement.user_achievements.count

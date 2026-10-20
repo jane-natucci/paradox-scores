@@ -30,6 +30,7 @@ Rails.application.routes.draw do
 
   get "profile/:id", to: "profile#show", as: :profile
   get "leaderboard", to: "leaderboard#index", as: :leaderboard
+  get "achievements", to: "achievements#index", as: :achievements # JSON, for the "press f" search
   get "achievements/:id", to: "achievements#show", as: :achievement
   # Your own page, after signing in through Steam: past calculations, your pace
   # against other players, and the achievements you're currently going for.
