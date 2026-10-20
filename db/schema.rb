@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_20_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_20_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -47,6 +47,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_20_120000) do
     t.date "date", null: false
     t.datetime "updated_at", null: false
     t.index ["date"], name: "index_daily_recommendation_counts_on_date", unique: true
+  end
+
+  create_table "follows", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.bigint "followed_id", null: false
+    t.bigint "follower_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["followed_id"], name: "index_follows_on_followed_id"
+    t.index ["follower_id", "followed_id"], name: "index_follows_on_follower_id_and_followed_id", unique: true
+    t.index ["follower_id"], name: "index_follows_on_follower_id"
   end
 
   create_table "ip_recommendation_counts", force: :cascade do |t|
@@ -150,6 +160,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_20_120000) do
   end
 
   add_foreign_key "bug_reports", "users"
+  add_foreign_key "follows", "users", column: "followed_id"
+  add_foreign_key "follows", "users", column: "follower_id"
   add_foreign_key "news_comments", "news_posts"
   add_foreign_key "news_likes", "news_posts"
   add_foreign_key "tracked_achievements", "achievements"

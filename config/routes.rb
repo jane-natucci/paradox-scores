@@ -29,6 +29,8 @@ Rails.application.routes.draw do
   post "report-bug", to: "bug_reports#create", as: :bug_reports
 
   get "profile/:id", to: "profile#show", as: :profile
+  post "profile/:profile_id/follow", to: "follows#create", as: :follow_profile
+  delete "profile/:profile_id/follow", to: "follows#destroy"
   get "leaderboard", to: "leaderboard#index", as: :leaderboard
   get "achievements", to: "achievements#index", as: :achievements # JSON, for the "press f" search
   get "achievements/:id", to: "achievements#show", as: :achievement

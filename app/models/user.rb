@@ -2,6 +2,9 @@ class User < ApplicationRecord
   has_many :user_achievements, dependent: :destroy
   has_many :achievements, through: :user_achievements
   has_many :bug_reports, dependent: :destroy
+  has_many :follows, foreign_key: :follower_id, inverse_of: :follower, dependent: :destroy
+  has_many :followed_users, through: :follows, source: :followed
+  has_many :follower_links, class_name: "Follow", foreign_key: :followed_id, inverse_of: :followed, dependent: :destroy
   has_many :tracked_achievements, -> { order(:created_at) }, dependent: :destroy
 
   # The same real Steam account gets a separate row per game it's scored

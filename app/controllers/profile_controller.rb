@@ -27,6 +27,8 @@ class ProfileController < ApplicationController
                                 .order(Arel.sql("COALESCE(difficulty_points, points) DESC"), name: :asc)
     @unlocked_at_by_achievement_id = @profile_user.user_achievements.pluck(:achievement_id, :unlocked_at).to_h
     @tracked = @profile_user.tracked_achievements.includes(:achievement).to_a
+    @follower_count = @profile_user.follower_links.count
+    @following_them = verified_user && verified_user != @profile_user && verified_user.follows.exists?(followed_id: @profile_user.id)
 
     # This profile's own unlock history, most recent first, scoped to
     # current_game only -- deliberately the opposite of the homepage's

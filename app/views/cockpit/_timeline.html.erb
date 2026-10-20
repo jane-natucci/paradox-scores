@@ -1,0 +1,58 @@
+<% kinds = { "all" => "Everything", "unlocks" => "Unlocks", "calculations" => "Calculations" } %>
+<section class="mb-12" id="following">
+  <div class="flex items-baseline justify-between mb-3">
+    <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide">Following</h2>
+    <% if following.any? %>
+      <p class="text-xs text-neutral-500">
+        <% kinds.each do |kind, label| %>
+          <%= link_to label, cockpit_path(feed: kind, anchor: "following"),
+                class: "ml-2 #{kind == feed_kind ? "text-neutral-200 underline" : "hover:text-neutral-300 hover:underline"}" %>
+        <% end %>
+      </p>
+    <% end %>
+  </div>
+
+  <% if following.empty? %>
+    <p class="text-sm text-neutral-500">You're not following anyone yet. Open a player's profile (from the <%= link_to "leaderboard", leaderboard_path, class: "underline hover:text-neutral-300" %> or any achievement's unlock list) and press Follow to see their unlocks and calculations here.</p>
+  <% else %>
+    <% if feed.any? %>
+      <ul class="divide-y divide-neutral-800" id="timeline">
+        <% feed.each do |event| %>
+          <li class="flex items-center gap-3 py-2.5 min-w-0">
+            <% if event.user.avatar_url.present? %>
+              <%= link_to image_tag(event.user.avatar_url, class: "w-7 h-7 rounded-full", alt: ""), profile_path(event.user), class: "shrink-0" %>
+            <% end %>
+            <p class="min-w-0 flex-1 text-sm truncate">
+              <%= link_to event.user.display_name, profile_path(event.user), class: "text-neutral-200 hover:underline" %>
+              <% if event.kind == :unlock %>
+                <span class="text-neutral-500">unlocked</span>
+                <%= link_to event.achievement.name, achievement_path(event.achievement), class: "hover:underline" %>
+                <span class="text-xs uppercase <%= achievement_tier_class(event.achievement) %>"><%= achievement_tier_label(event.achievement) %></span>
+              <% else %>
+                <span class="text-neutral-500">calculated</span>
+                <%= link_to event.result.score, result_path(event.result), class: "font-semibold hover:underline #{rarity_text_class(event.result.tier_key)}" %>
+                <span class="text-xs text-neutral-500"><%= event.result.tier_name %></span>
+              <% end %>
+            </p>
+            <span class="text-xs text-neutral-600 shrink-0" title="<%= event.at.strftime("%b %-d, %Y %H:%M UTC") %>"><%= time_ago_in_words(event.at) %> ago</span>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-sm text-neutral-500">Nothing from the players you follow yet.</p>
+    <% end %>
+
+    <details class="mt-4 text-sm">
+      <summary class="text-xs text-neutral-500 cursor-pointer hover:text-neutral-300">Following <%= following.size %> <%= following.size == 1 ? "player" : "players" %></summary>
+      <ul class="mt-2 divide-y divide-neutral-800">
+        <% following.each do |person| %>
+          <li class="flex items-center gap-3 py-2">
+            <%= link_to person.display_name, profile_path(person), class: "min-w-0 truncate hover:underline" %>
+            <%= button_to "Unfollow", follow_profile_path(person), method: :delete, params: { from: "cockpit" },
+                  class: "text-xs text-neutral-500 hover:text-neutral-300 hover:underline cursor-pointer", form: { class: "ml-auto shrink-0" } %>
+          </li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+</section>

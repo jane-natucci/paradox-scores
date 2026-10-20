@@ -3,12 +3,21 @@
 <%= render "shared/header" %>
 
 <div class="max-w-2xl mx-auto">
-  <div class="flex items-center justify-center gap-3 mb-1">
-    <% avatar = @user&.avatar_url.presence || verified_steam["avatar"] %>
+  <%# Your name and picture open your latest calculation (when there is one). %>
+  <% latest = @results&.first %>
+  <% avatar = @user&.avatar_url.presence || verified_steam["avatar"] %>
+  <% identity = capture do %>
     <% if avatar.present? %>
       <%= image_tag avatar, class: "w-10 h-10 rounded-full", alt: "" %>
     <% end %>
     <span class="font-medium"><%= @user&.display_name || verified_steam["name"] %></span>
+  <% end %>
+  <div class="flex items-center justify-center mb-1">
+    <% if latest %>
+      <%= link_to result_path(latest), class: "flex items-center gap-3 hover:opacity-80", title: "Your latest calculation" do %><%= identity %><% end %>
+    <% else %>
+      <div class="flex items-center gap-3"><%= identity %></div>
+    <% end %>
   </div>
   <div class="flex items-center justify-center gap-1.5 text-xs text-neutral-600 mb-10">
     <span>Signed in through Steam &middot;</span>
@@ -43,6 +52,8 @@
         <p class="text-sm text-neutral-500">Nothing yet. Open any achievement you haven't unlocked (from your <%= link_to "achievement wall", profile_path(@user), class: "underline hover:text-neutral-300" %>) and press Track. Up to <%= TrackedAchievement::LIMIT %> show at the top of your profile.</p>
       <% end %>
     </section>
+
+    <%= render "cockpit/timeline", following: @following, feed: @feed, feed_kind: @feed_kind %>
 
     <section class="mb-12" id="pace">
       <div class="flex items-baseline justify-between mb-3">
