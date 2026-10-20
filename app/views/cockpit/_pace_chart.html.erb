@@ -1,0 +1,32 @@
+<% y_max = chart_y_max(pace) %>
+<% count = pace.size %>
+<% every = chart_label_every(count) %>
+<% unit = per == "month" ? "month" : "week" %>
+<figure>
+  <svg viewBox="0 0 <%= CockpitHelper::CHART[:width] %> <%= CockpitHelper::CHART[:height] %>" class="w-full h-auto" role="img"
+       aria-label="Achievements unlocked per <%= unit %>: you against the median and the top 10% of active players">
+    <% 5.times do |step| %>
+      <% value = y_max * step / 4.0 %>
+      <% y = chart_y(value, y_max) %>
+      <line x1="<%= CockpitHelper::CHART[:left] %>" x2="<%= CockpitHelper::CHART[:width] - CockpitHelper::CHART[:right] %>" y1="<%= y %>" y2="<%= y %>" stroke="#262626" stroke-width="1" />
+      <text x="<%= CockpitHelper::CHART[:left] - 6 %>" y="<%= y + 3 %>" text-anchor="end" font-size="10" fill="#737373"><%= value.round %></text>
+    <% end %>
+    <% pace.each_with_index do |point, index| %>
+      <% next unless index % every == 0 %>
+      <text x="<%= chart_x(index, count).round(1) %>" y="<%= CockpitHelper::CHART[:height] - 8 %>" text-anchor="middle" font-size="10" fill="#737373"><%= pace_label(point.starts_on, per) %></text>
+    <% end %>
+    <polyline points="<%= chart_polyline(pace, y_max, &:top) %>" fill="none" stroke="#a3a3a3" stroke-width="1.5" stroke-dasharray="4 3" />
+    <polyline points="<%= chart_polyline(pace, y_max, &:median) %>" fill="none" stroke="#737373" stroke-width="1.5" />
+    <polyline points="<%= chart_polyline(pace, y_max, &:you) %>" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linejoin="round" />
+    <% pace.each_with_index do |point, index| %>
+      <circle cx="<%= chart_x(index, count).round(1) %>" cy="<%= chart_y(point.you, y_max) %>" r="3.5" fill="#34d399">
+        <title><%= pace_label(point.starts_on, per) %>: you <%= point.you %>, median <%= point.median %>, top 10% <%= point.top %> (<%= pluralize(point.active_players, "active player") %>)</title>
+      </circle>
+    <% end %>
+  </svg>
+  <figcaption class="flex flex-wrap justify-center gap-x-5 gap-y-1 text-xs text-neutral-500 mt-2">
+    <span><span class="text-emerald-400">&#9632;</span> You</span>
+    <span><span class="text-neutral-500">&#9632;</span> Median active player</span>
+    <span><span class="text-neutral-400">&#9632;</span> Top 10% of active players</span>
+  </figcaption>
+</figure>

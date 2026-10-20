@@ -1,0 +1,92 @@
+<% content_for :title, "Your cockpit — #{brand_name} Strength Score" %>
+
+<%= render "shared/header" %>
+
+<div class="max-w-2xl mx-auto">
+  <div class="flex items-center justify-center gap-3 mb-1">
+    <% avatar = @user&.avatar_url.presence || verified_steam["avatar"] %>
+    <% if avatar.present? %>
+      <%= image_tag avatar, class: "w-10 h-10 rounded-full", alt: "" %>
+    <% end %>
+    <span class="font-medium"><%= @user&.display_name || verified_steam["name"] %></span>
+  </div>
+  <div class="flex items-center justify-center gap-1.5 text-xs text-neutral-600 mb-10">
+    <span>Signed in through Steam &middot;</span>
+    <%= button_to "Sign out", steam_logout_path, method: :delete, class: "underline hover:text-neutral-400 cursor-pointer" %>
+  </div>
+
+  <% if @user.nil? %>
+    <p class="text-center text-neutral-400 mb-4">You haven't calculated a <%= current_game[:name] %> score yet, so there's nothing here to show.</p>
+    <p class="text-center"><%= link_to "Calculate your score", root_path, class: "text-sm text-neutral-300 underline hover:text-white" %></p>
+  <% else %>
+    <section class="mb-12" id="focus">
+      <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-3">Currently focused on</h2>
+      <% if @tracked.any? %>
+        <ul class="divide-y divide-neutral-800">
+          <% @tracked.each do |tracked| %>
+            <% achievement = tracked.achievement %>
+            <li class="flex items-center gap-3 py-3">
+              <% if achievement.icon_url.present? %>
+                <%= image_tag achievement.icon_url, class: "w-8 h-8 rounded shrink-0 #{"grayscale opacity-60" unless @unlocked_at.key?(achievement.id)}", alt: "", size: "32x32", onerror: achievement_icon_onerror %>
+              <% end %>
+              <%= link_to achievement.name, achievement_path(achievement), class: "min-w-0 truncate hover:underline" %>
+              <span class="text-xs uppercase shrink-0 <%= achievement_tier_class(achievement) %>"><%= achievement_tier_label(achievement) %></span>
+              <% if @unlocked_at.key?(achievement.id) %>
+                <span class="text-xs text-emerald-400 shrink-0">Unlocked &#10003;</span>
+              <% end %>
+              <%= button_to "Remove", track_achievement_path(achievement), method: :delete, params: { from: "cockpit" },
+                    class: "ml-auto text-xs text-neutral-500 hover:text-neutral-300 hover:underline cursor-pointer", form: { class: "ml-auto shrink-0" } %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-neutral-500">Nothing yet. Open any achievement you haven't unlocked (from your <%= link_to "achievement wall", profile_path(@user), class: "underline hover:text-neutral-300" %>) and press Track. Up to <%= TrackedAchievement::LIMIT %> show at the top of your profile.</p>
+      <% end %>
+    </section>
+
+    <section class="mb-12" id="pace">
+      <div class="flex items-baseline justify-between mb-3">
+        <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide">Unlocks per <%= @per %></h2>
+        <p class="text-xs text-neutral-500">
+          <% UnlockPace::PERIODS.each_key do |per| %>
+            <%= link_to per == "week" ? "Weekly" : "Monthly", cockpit_path(per: per),
+                  class: "ml-2 #{per == @per ? "text-neutral-200 underline" : "hover:text-neutral-300 hover:underline"}" %>
+          <% end %>
+        </p>
+      </div>
+      <%= render "cockpit/pace_chart", pace: @pace, per: @per %>
+      <% last = @pace[-2] %>
+      <% if last %>
+        <p class="text-xs text-neutral-500 text-center mt-3">
+          Last <%= @per %> (<%= pace_label(last.starts_on, @per) %>): you unlocked <%= last.you %>;
+          the median of the <%= last.active_players %> players who unlocked anything was <%= number_with_precision(last.median, precision: 1, strip_insignificant_zeros: true) %>.
+        </p>
+      <% end %>
+    </section>
+
+    <section id="calculations">
+      <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-3">Your calculations</h2>
+      <% if @results.any? %>
+        <ul class="divide-y divide-neutral-800">
+          <% @results.each_with_index do |result, index| %>
+            <% earlier = @results[index + 1] %>
+            <li>
+              <%= link_to result_path(result), class: "flex items-center gap-3 py-2.5 hover:bg-neutral-900/50 rounded-lg px-2 -mx-2" do %>
+                <span class="text-sm text-neutral-400 w-28 shrink-0"><%= result.created_at.strftime("%b %-d, %Y") %></span>
+                <span class="text-sm font-semibold <%= rarity_text_class(result.tier_key) %>"><%= result.score %></span>
+                <span class="text-xs text-neutral-500 truncate"><%= result.tier_name %></span>
+                <% if earlier %>
+                  <% delta = result.score - earlier.score %>
+                  <span class="text-xs shrink-0 <%= delta.positive? ? "text-emerald-400" : "text-neutral-600" %>"><%= delta.positive? ? "+#{delta}" : delta %></span>
+                <% end %>
+                <span class="ml-auto text-xs text-neutral-500 shrink-0"><%= result.unlocked_count %>/<%= result.total_achievements_count %> unlocked</span>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="text-sm text-neutral-500">No saved calculations yet.</p>
+      <% end %>
+    </section>
+  <% end %>
+</div>

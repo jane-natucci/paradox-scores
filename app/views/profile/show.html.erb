@@ -19,6 +19,30 @@
   &middot; <%= score_tier_name(@profile_user.score) %> &middot; <%= tier_label(score_tier(@profile_user.score)) %> tier
 </p>
 
+<% if @tracked.any? %>
+  <div class="max-w-sm mx-auto mb-10" id="focus">
+    <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-3 text-center">Currently focused on</h2>
+    <ul class="divide-y divide-neutral-800">
+      <% @tracked.each do |tracked| %>
+        <% achievement = tracked.achievement %>
+        <% unlocked = @unlocked_at_by_achievement_id.key?(achievement.id) %>
+        <li class="flex items-center gap-3 py-2.5">
+          <% if achievement.icon_url.present? %>
+            <%= link_to image_tag(achievement.icon_url, class: "w-8 h-8 rounded #{"grayscale opacity-60" unless unlocked}", alt: "", size: "32x32", onerror: achievement_icon_onerror),
+                  achievement_path(achievement), class: "shrink-0" %>
+          <% end %>
+          <%= link_to achievement.name, achievement_path(achievement), class: "min-w-0 truncate hover:underline" %>
+          <% if unlocked %>
+            <span class="ml-auto text-xs text-emerald-400 shrink-0">Unlocked &#10003;</span>
+          <% else %>
+            <span class="ml-auto text-xs uppercase shrink-0 <%= achievement_tier_class(achievement) %>"><%= achievement_tier_label(achievement) %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
+
 <div class="max-w-3xl mx-auto">
   <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-1 text-center">Achievement Wall</h2>
   <p class="text-xs text-neutral-500 text-center mb-6">

@@ -31,6 +31,11 @@ Rails.application.routes.draw do
   get "profile/:id", to: "profile#show", as: :profile
   get "leaderboard", to: "leaderboard#index", as: :leaderboard
   get "achievements/:id", to: "achievements#show", as: :achievement
+  # Your own page, after signing in through Steam: past calculations, your pace
+  # against other players, and the achievements you're currently going for.
+  get "cockpit", to: "cockpit#show", as: :cockpit
+  post "achievements/:achievement_id/track", to: "tracked_achievements#create", as: :track_achievement
+  delete "achievements/:achievement_id/track", to: "tracked_achievements#destroy"
   # Signing in through Steam itself (proves who you are); needed to like or comment.
   get "steam/login", to: "steam_logins#new", as: :steam_login
   get "steam/callback", to: "steam_logins#callback", as: :steam_callback

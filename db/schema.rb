@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_20_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_20_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -109,6 +109,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_20_100000) do
     t.index ["steam_id"], name: "index_results_on_steam_id"
   end
 
+  create_table "tracked_achievements", force: :cascade do |t|
+    t.bigint "achievement_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id", null: false
+    t.index ["achievement_id"], name: "index_tracked_achievements_on_achievement_id"
+    t.index ["user_id", "achievement_id"], name: "index_tracked_achievements_on_user_id_and_achievement_id", unique: true
+    t.index ["user_id"], name: "index_tracked_achievements_on_user_id"
+  end
+
   create_table "user_achievements", force: :cascade do |t|
     t.bigint "achievement_id", null: false
     t.datetime "created_at", null: false
@@ -142,6 +152,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_20_100000) do
   add_foreign_key "bug_reports", "users"
   add_foreign_key "news_comments", "news_posts"
   add_foreign_key "news_likes", "news_posts"
+  add_foreign_key "tracked_achievements", "achievements"
+  add_foreign_key "tracked_achievements", "users"
   add_foreign_key "user_achievements", "achievements"
   add_foreign_key "user_achievements", "users"
 end

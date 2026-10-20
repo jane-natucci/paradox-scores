@@ -7,7 +7,7 @@ class ApplicationController < ActionController::Base
 
   before_action :set_current_game!
 
-  helper_method :current_user, :current_game, :current_user_owns_result?, :news_unread?, :verified_steam, :verified_steam?, :owner?
+  helper_method :current_user, :current_game, :current_user_owns_result?, :news_unread?, :verified_steam, :verified_steam?, :verified_user, :owner?
 
   private
 
@@ -47,11 +47,23 @@ class ApplicationController < ActionController::Base
   end
 
   def require_verified_steam!
+    # The news likes and comments: send them back to that post.
+    back = params[:news_id] ? news_path(params[:news_id]) : news_index_path
+    require_steam_sign_in!(back, "Sign in through Steam to like or comment.")
+  end
+
+  def require_steam_sign_in!(back, message)
     return if verified_steam?
 
-    # Only the news likes and comments need this: send them back to that post.
-    back = params[:news_id] ? news_path(params[:news_id]) : news_index_path
-    redirect_to steam_login_path(return_to: back), alert: "Sign in through Steam to like or comment.", status: :see_other
+    redirect_to steam_login_path(return_to: back), alert: message, status: :see_other
+  end
+
+  # The signed-in Steam account's own row for the game being viewed, if they've ever
+  # calculated a score here.
+  def verified_user
+    return unless verified_steam?
+
+    @verified_user ||= User.find_by(game: current_game[:slug], steam_id: verified_steam["id"])
   end
 
   def current_user

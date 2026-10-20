@@ -2,6 +2,7 @@ class User < ApplicationRecord
   has_many :user_achievements, dependent: :destroy
   has_many :achievements, through: :user_achievements
   has_many :bug_reports, dependent: :destroy
+  has_many :tracked_achievements, -> { order(:created_at) }, dependent: :destroy
 
   # The same real Steam account gets a separate row per game it's scored
   # in (see the umbrella-app plan) -- steam_id is only unique within a

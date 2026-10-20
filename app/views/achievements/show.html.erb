@@ -24,6 +24,27 @@
     <p class="text-neutral-400 mb-10"><%= @achievement.description %></p>
   <% end %>
 
+  <div class="mb-10" id="track">
+    <% if @tracking_user %>
+      <% if @unlocked_by_you %>
+        <p class="text-sm text-emerald-400">You've unlocked this one &#10003;</p>
+      <% elsif @tracked %>
+        <%= button_to "Stop tracking", track_achievement_path(@achievement), method: :delete,
+              class: "text-sm px-3 py-1.5 rounded border border-neutral-700 text-neutral-300 hover:bg-neutral-900 cursor-pointer" %>
+        <p class="text-xs text-neutral-500 mt-2">Shown at the top of your profile as something you're going for.</p>
+      <% else %>
+        <%= button_to "Track this achievement", track_achievement_path(@achievement),
+              class: "text-sm px-3 py-1.5 rounded border border-neutral-700 text-neutral-300 hover:bg-neutral-900 cursor-pointer" %>
+        <p class="text-xs text-neutral-500 mt-2">Pin up to <%= TrackedAchievement::LIMIT %> achievements you're going for to the top of your profile.</p>
+      <% end %>
+    <% elsif verified_steam? %>
+      <p class="text-xs text-neutral-500">Calculate your score first, then you can track achievements.</p>
+    <% else %>
+      <%= link_to "Sign in through Steam to track this", steam_login_path(return_to: achievement_path(@achievement)),
+            class: "text-sm text-neutral-400 hover:text-neutral-200 underline" %>
+    <% end %>
+  </div>
+
   <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-3">
     Unlocked by <%= pluralize(@unlock_count, "player") %>
   </h2>
