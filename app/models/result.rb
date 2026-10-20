@@ -16,6 +16,15 @@ class Result < ApplicationRecord
   # just "close enough"): Steam achievements only ever get unlocked, never
   # revoked, so a player's count can't drop or hold steady while the
   # underlying set changes underneath it.
+  # Early EU4 results (before the scoring rework) carry colours and different
+  # per-achievement points, with no wiki difficulty in their snapshots -- obsolete
+  # now, so lists of "your calculations" leave them out (the result pages themselves
+  # still open, for old shared links). A snapshot with no unlocks at all has
+  # nothing to tell the formats apart, and counts as current.
+  scope :current_scoring, lambda {
+    where("jsonb_array_length(unlocked_snapshot) = 0 OR jsonb_exists(unlocked_snapshot->0, 'difficulty_tier')")
+  }
+
   def self.snapshot_or_reuse(user)
     latest = where(steam_id: user.steam_id, game: user.game).order(created_at: :desc).first
     return latest if latest && latest.unlocked_count == user.achievements.count

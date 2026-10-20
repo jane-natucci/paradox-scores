@@ -45,6 +45,19 @@ class CockpitTest < ActionDispatch::IntegrationTest
     assert_select "#calculations li:last-child", text: /100/
   end
 
+  test "leaves out calculations from before the scoring rework (no difficulty in the snapshot)" do
+    Result.snapshot(@user).update!(created_at: 2.days.ago, score: 130)
+    old = Result.snapshot(@user)
+    old.update!(created_at: 9.days.ago, score: 3130, unlocked_snapshot: [ { "name" => "Old", "rarity_tier" => "blue", "points" => 50 } ])
+    sign_in_through_steam
+
+    get cockpit_path
+
+    assert_select "#calculations li", 1
+    assert_select "#calculations li", text: /130/
+    assert_select "#calculations a[href=?]", result_path(old), 0
+  end
+
   test "doesn't show other players' calculations" do
     other = User.create!(game: "vic3", steam_id: "76500000000000555", display_name: "Stranger", score: 9,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")

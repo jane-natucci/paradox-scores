@@ -9,7 +9,7 @@ class CockpitController < ApplicationController
     @user = verified_user
     return unless @user
 
-    @results = Result.where(steam_id: @user.steam_id, game: @user.game).order(created_at: :desc).limit(RESULTS_LIMIT).to_a
+    @results = Result.current_scoring.where(steam_id: @user.steam_id, game: @user.game).order(created_at: :desc).limit(RESULTS_LIMIT).to_a
     @per = UnlockPace::PERIODS.key?(params[:per]) ? params[:per] : "week"
     @pace = UnlockPace.for(@user, per: @per)
     @tracked = @user.tracked_achievements.includes(:achievement)
