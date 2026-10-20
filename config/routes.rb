@@ -31,5 +31,12 @@ Rails.application.routes.draw do
   get "profile/:id", to: "profile#show", as: :profile
   get "leaderboard", to: "leaderboard#index", as: :leaderboard
   get "achievements/:id", to: "achievements#show", as: :achievement
-  resources :news, only: [ :index, :show ]
+  # Signing in through Steam itself (proves who you are); needed to like or comment.
+  get "steam/login", to: "steam_logins#new", as: :steam_login
+  get "steam/callback", to: "steam_logins#callback", as: :steam_callback
+  delete "steam/logout", to: "steam_logins#destroy", as: :steam_logout
+  resources :news, only: [ :index, :show ] do
+    resource :like, only: [ :create ], controller: "news_likes" # toggles
+    resources :comments, only: [ :create, :destroy ], controller: "news_comments"
+  end
 end

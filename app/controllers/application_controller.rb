@@ -7,7 +7,7 @@ class ApplicationController < ActionController::Base
 
   before_action :set_current_game!
 
-  helper_method :current_user, :current_game, :current_user_owns_result?, :news_unread?
+  helper_method :current_user, :current_game, :current_user_owns_result?, :news_unread?, :verified_steam, :verified_steam?, :owner?
 
   private
 
@@ -25,6 +25,33 @@ class ApplicationController < ActionController::Base
 
   def current_game
     Current.game
+  end
+
+  # Signed in through Steam itself (see SteamLoginsController), which proves who
+  # you are -- unlike current_user, the profile-URL "login", which only looks a
+  # profile up. Needed to give a news post a thumbs-up or comment on it.
+  # { "id" => "7656...", "name" => "...", "avatar" => "https://..." } or nil.
+  def verified_steam
+    session[:verified_steam].presence
+  end
+
+  def verified_steam?
+    verified_steam.present?
+  end
+
+  # Me: may delete any comment. OWNER_STEAM_IDS is a comma-separated list.
+  OWNER_STEAM_IDS = ENV.fetch("OWNER_STEAM_IDS", "76561199079570785").split(",").map(&:strip).freeze
+
+  def owner?
+    verified_steam? && OWNER_STEAM_IDS.include?(verified_steam["id"])
+  end
+
+  def require_verified_steam!
+    return if verified_steam?
+
+    # Only the news likes and comments need this: send them back to that post.
+    back = params[:news_id] ? news_path(params[:news_id]) : news_index_path
+    redirect_to steam_login_path(return_to: back), alert: "Sign in through Steam to like or comment.", status: :see_other
   end
 
   def current_user

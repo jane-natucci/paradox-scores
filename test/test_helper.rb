@@ -73,3 +73,24 @@ end
 class ActionDispatch::IntegrationTest
   setup { host! "vic3.example.com" }
 end
+
+# Signing in through Steam, through the real callback, with Steam's own say-so
+# (SteamOpenid) and the profile lookup stubbed.
+module SteamSignIn
+  STEAM_ID = "76561198000000042".freeze
+  OWNER_ID = "76561199079570785".freeze
+
+  def sign_in_through_steam(steam_id: STEAM_ID, name: "Commenter", avatar: "https://avatars.steamstatic.com/abc_full.jpg", return_to: nil)
+    get steam_login_path(return_to: return_to) if return_to
+    summary = { "personaname" => name, "avatarfull" => avatar }
+    stub_module_method(SteamOpenid, :verify_steam_id, steam_id) do
+      stub_module_method(Steam::User, :summary, summary) do
+        get steam_callback_path, params: { "openid.return_to" => "http://vic3.example.com#{steam_callback_path}" }
+      end
+    end
+  end
+end
+
+class ActionDispatch::IntegrationTest
+  include SteamSignIn
+end
