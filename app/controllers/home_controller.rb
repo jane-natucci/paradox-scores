@@ -45,7 +45,7 @@ class HomeController < ApplicationController
         )
       end
     else
-      @recent_results = Result.where(game: current_game[:slug]).order(created_at: :desc).limit(RECENT_RESULTS_LIMIT)
+      @recent_results = Result.current_scoring.where(game: current_game[:slug]).order(created_at: :desc).limit(RECENT_RESULTS_LIMIT)
       if SHOW_RECENT_UNLOCKS
         @recent_unlocks = Rails.cache.fetch("home/recent_unlocks/#{current_game[:slug]}", expires_in: RECENT_UNLOCKS_CACHE_EXPIRY) do
           recent_unlocks

@@ -475,4 +475,17 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
 
     assert_match "Suggest something harder", response.body
   end
+
+  test "GET index leaves out obsolete pre-rework results but they still open directly" do
+    user = User.create!(game: "vic3", steam_id: "76500000000000120", display_name: "OldTimer", score: 3130,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    old = Result.snapshot(user)
+    old.update!(unlocked_count: 141, unlocked_snapshot: [ { "name" => "Old", "rarity_tier" => "blue", "points" => 50 } ])
+
+    get results_path
+    assert_no_match result_path(old), response.body
+
+    get result_path(old)
+    assert_response :success
+  end
 end

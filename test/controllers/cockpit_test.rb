@@ -58,6 +58,27 @@ class CockpitTest < ActionDispatch::IntegrationTest
     assert_select "#calculations a[href=?]", result_path(old), 0
   end
 
+  test "also leaves out the very first results: unlocks counted, but no unlock snapshot at all" do
+    Result.snapshot(@user).update!(created_at: 2.days.ago, score: 130)
+    first_format = Result.snapshot(@user)
+    first_format.update!(created_at: 9.days.ago, score: 3130, unlocked_count: 141, unlocked_snapshot: [])
+    sign_in_through_steam
+
+    get cockpit_path
+
+    assert_select "#calculations li", 1
+    assert_select "#calculations a[href=?]", result_path(first_format), 0
+  end
+
+  test "a calculation with nothing unlocked yet is current, not obsolete" do
+    Result.snapshot(@user)
+    sign_in_through_steam
+
+    get cockpit_path
+
+    assert_select "#calculations li", 1
+  end
+
   test "doesn't show other players' calculations" do
     other = User.create!(game: "vic3", steam_id: "76500000000000555", display_name: "Stranger", score: 9,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")

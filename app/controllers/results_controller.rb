@@ -2,7 +2,7 @@ class ResultsController < ApplicationController
   include SteamRetryable
 
   def index
-    @results = Result.where(game: current_game[:slug]).order(created_at: :desc)
+    @results = Result.current_scoring.where(game: current_game[:slug]).order(created_at: :desc)
   end
 
   def show
