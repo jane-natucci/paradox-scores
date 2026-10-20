@@ -1,6 +1,12 @@
 require "test_helper"
 
 class ResultsControllerTest < ActionDispatch::IntegrationTest
+  # Acting on a result (recalculate, suggest something harder) needs Steam's own
+  # sign-in, not just a pasted profile URL (which only claims who you are).
+  def sign_in_as(steam_id, display_name:)
+    sign_in_through_steam(steam_id: steam_id, name: display_name)
+  end
+
   test "GET index lists every result for the current game, newest first, without requiring login" do
     older_user = User.create!(game: "vic3", steam_id: "76500000000000090", display_name: "Older2", score: 100,
                                recommended_achievement_ids: [], recommendations_source_hash: "x")
@@ -217,7 +223,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     Achievement.create!(game: "vic3", steam_api_name: "ACH_HARDER", name: "Harder One", description: "d",
       global_percent: 3, points: 10, rarity_tier: "red", difficulty_points: 10, difficulty_tier: "easy", synced_at: Time.current)
     result = Result.snapshot(user)
-    log_in_as(steam_id, display_name: "Requester")
+    sign_in_as(steam_id, display_name: "Requester")
 
     post harder_result_path(result)
 
@@ -235,8 +241,11 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     top_tier = Achievement.create!(game: "vic3", steam_api_name: "ACH_TOP", name: "Top", description: "d",
       global_percent: 1, points: 155, rarity_tier: "violet", difficulty_points: 155, difficulty_tier: "insane", synced_at: Time.current)
     UserAchievement.create!(user: user, achievement: top_tier, unlocked_at: Time.current)
+    # Something easy still locked, so this is "already at the hardest tier", not "unlocked everything".
+    Achievement.create!(game: "vic3", steam_api_name: "ACH_EASY_LEFT", name: "Left", description: "d",
+      global_percent: 50, points: 5, rarity_tier: "brown", difficulty_points: 5, difficulty_tier: "very_easy", synced_at: Time.current)
     result = Result.snapshot(user)
-    log_in_as(steam_id, display_name: "Maxed")
+    sign_in_as(steam_id, display_name: "Maxed")
 
     post harder_result_path(result)
     follow_redirect!
@@ -251,7 +260,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Gone", score: 0,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
     result = Result.snapshot(user)
-    log_in_as(steam_id, display_name: "Gone")
+    sign_in_as(steam_id, display_name: "Gone")
     user.reload.destroy!
 
     post harder_result_path(result)
@@ -260,7 +269,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_empty result.reload.harder_snapshot
   end
 
-  test "POST harder is a no-op when the visitor isn't logged in as the result's owner" do
+  test "POST harder sends a signed-out visitor to Steam's sign-in and changes nothing" do
     owner = User.create!(game: "vic3", steam_id: "76500000000000045", display_name: "Owner2", score: 0,
                           recommended_achievement_ids: [], recommendations_source_hash: "x")
     Achievement.create!(game: "vic3", steam_api_name: "ACH_HARDER_2", name: "Harder Two", description: "d",
@@ -269,7 +278,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
 
     post harder_result_path(result)
 
-    assert_redirected_to result_path(result)
+    assert_redirected_to steam_login_path(return_to: result_path(result))
     assert_empty result.reload.harder_snapshot
     assert_nil result.reload.harder_reason
   end
@@ -280,7 +289,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     Achievement.create!(game: "vic3", steam_api_name: "ACH_HARDER_3", name: "Harder Three", description: "d",
       global_percent: 3, points: 60, rarity_tier: "red", difficulty_points: 39, difficulty_tier: "medium", synced_at: Time.current)
     result = Result.snapshot(owner)
-    log_in_as("76500000000000047", display_name: "SomeoneElse2")
+    sign_in_as("76500000000000047", display_name: "SomeoneElse2")
 
     post harder_result_path(result)
 
@@ -299,7 +308,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     # uniqueness on [game, steam_id]) -- host stays vic3.example.com.
     User.create!(game: "vic3", steam_id: steam_id, display_name: "SamePersonVic3", score: 0,
                  recommended_achievement_ids: [], recommendations_source_hash: "x")
-    log_in_as(steam_id, display_name: "SamePersonVic3")
+    sign_in_as(steam_id, display_name: "SamePersonVic3")
 
     post harder_result_path(hoi4_result)
 
@@ -343,6 +352,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
   test "POST recalculate reuses the existing result instead of creating a duplicate when nothing changed" do
     steam_id = "76500000000000098"
     log_in_as(steam_id, display_name: "NoChange")
+    sign_in_as(steam_id, display_name: "NoChange")
     user = User.find_by!(game: "vic3", steam_id: steam_id)
     achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_SAME", name: "Same", description: "d",
       global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
@@ -366,7 +376,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     result = Result.snapshot(user)
     achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_NEW", name: "New One", description: "d",
       global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
-    log_in_as(steam_id, display_name: "Stale")
+    sign_in_as(steam_id, display_name: "Stale")
 
     stub_module_method(Steam::UserStats, :player_achievements,
       { "achievements" => [ { "apiname" => "ACH_NEW", "achieved" => 1, "unlocktime" => Time.current.to_i } ] }) do
@@ -380,7 +390,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 19, user.score
   end
 
-  test "POST recalculate is a no-op for a visitor who isn't logged in at all" do
+  test "POST recalculate sends a signed-out visitor to Steam's sign-in and changes nothing" do
     steam_id = "76500000000000049"
     user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Anyone", score: 0,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
@@ -388,7 +398,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
 
     post recalculate_result_path(result)
 
-    assert_redirected_to result_path(result)
+    assert_redirected_to steam_login_path(return_to: result_path(result))
     assert_equal 1, Result.count
   end
 
@@ -396,7 +406,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     owner = User.create!(game: "vic3", steam_id: "76500000000000052", display_name: "Owner4", score: 0,
                           recommended_achievement_ids: [], recommendations_source_hash: "x")
     result = Result.snapshot(owner)
-    log_in_as("76500000000000053", display_name: "SomeoneElse3")
+    sign_in_as("76500000000000053", display_name: "SomeoneElse3")
     count_before = Result.count
 
     post recalculate_result_path(result)
@@ -410,7 +420,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Private", score: 0,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
     result = Result.snapshot(user)
-    log_in_as(steam_id, display_name: "Private")
+    sign_in_as(steam_id, display_name: "Private")
 
     stub_module_method(Steam::UserStats, :player_achievements, ->(*) { raise Steam::SteamError }) do
       post recalculate_result_path(result)
@@ -425,7 +435,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Gone2", score: 0,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
     result = Result.snapshot(user)
-    log_in_as(steam_id, display_name: "Gone2")
+    sign_in_as(steam_id, display_name: "Gone2")
     user.reload.destroy!
     count_before = Result.count
 
@@ -433,5 +443,36 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to result_path(result)
     assert_equal count_before, Result.count
+  end
+
+  test "a pasted profile URL alone isn't enough to recalculate or ask for something harder" do
+    steam_id = "76500000000000110"
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "ClaimOnly", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+    log_in_as(steam_id, display_name: "ClaimOnly")
+    count_before = Result.count
+
+    get result_path(result)
+    assert_match "Suggest something harder", response.body # the buttons still show, to prompt the sign-in
+
+    post recalculate_result_path(result)
+    assert_redirected_to steam_login_path(return_to: result_path(result))
+    post harder_result_path(result)
+    assert_redirected_to steam_login_path(return_to: result_path(result))
+    assert_equal count_before, Result.count
+    assert_empty result.reload.harder_snapshot
+  end
+
+  test "signing in through Steam alone (no pasted URL) shows the owner their buttons" do
+    steam_id = "76500000000000111"
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "SteamOnly", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+    sign_in_as(steam_id, display_name: "SteamOnly")
+
+    get result_path(result)
+
+    assert_match "Suggest something harder", response.body
   end
 end

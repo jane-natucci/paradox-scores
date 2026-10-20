@@ -75,15 +75,38 @@ class ApplicationController < ActionController::Base
   # harder" and "request recalculation" -- should only ever be triggerable
   # by the person the result belongs to, not any visitor who opens the link.
   #
+  # Two levels, because pasting a profile URL only *claims* an identity:
+  # - current_user_owns_result? is for what to SHOW (buttons, the bug-report
+  #   link): the claimed profile login or a verified Steam sign-in.
+  # - verified_owns_result? is what an ACTION requires: Steam itself said so.
+  #
   # The game check matters on its own, not just as a belt-and-braces
   # extra: the same real Steam account has a separate User row per game
   # (see User's uniqueness on [game, steam_id]), so the same person could
   # otherwise trigger these against, say, an eu4 result while browsing on
-  # vic3.jane.berlin with their vic3 session -- current_user is already
-  # scoped to current_game, but nothing here previously confirmed the
-  # RESULT was too.
+  # vic3.jane.berlin -- nothing else confirms the RESULT is this game's.
   def current_user_owns_result?(result)
-    current_user && current_user.steam_id == result.steam_id && result.game == current_game[:slug]
+    return false unless result.game == current_game[:slug]
+
+    (current_user && current_user.steam_id == result.steam_id) || verified_owns_result?(result)
+  end
+
+  def verified_owns_result?(result)
+    verified_steam? && verified_steam["id"] == result.steam_id && result.game == current_game[:slug]
+  end
+
+  # For actions on a result: sends you to Steam's sign-in (and back to the result)
+  # if you haven't signed in, and away if you're signed in as somebody else.
+  # False means a redirect has already been issued.
+  def require_verified_owner!(result)
+    unless verified_steam?
+      redirect_to steam_login_path(return_to: result_path(result)), alert: "Sign in through Steam to do that.", status: :see_other
+      return false
+    end
+    return true if verified_owns_result?(result)
+
+    redirect_to result_path(result), alert: "Only the player this result belongs to can do that.", status: :see_other
+    false
   end
 
   # The red dot on the News link. Only the newest post ever counts as

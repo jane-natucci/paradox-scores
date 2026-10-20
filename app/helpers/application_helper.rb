@@ -154,7 +154,7 @@ module ApplicationHelper
   # SessionsController#game_from_params) instead of assuming EU4.
   def achievements_app_create_chain_url(achievements, description:)
     params = {
-      steam_id: current_user.steam_id,
+      steam_id: (current_user || verified_user)&.steam_id || verified_steam["id"],
       steam_app_id: current_game[:steam_app_id],
       achievements: achievements.map(&:steam_api_name),
       title: "My #{current_game[:name]} Strength Score next steps",

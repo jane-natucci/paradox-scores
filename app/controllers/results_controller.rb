@@ -38,6 +38,9 @@ class ResultsController < ApplicationController
     @has_new_achievements_since_result = @result_owner && @result_owner.achievements.count != @result.unlocked_count
   end
 
+  # Both this and #recalculate need a verified Steam sign-in (see
+  # ApplicationController#verified_owns_result?), not just a pasted profile URL.
+  #
   # Explicit "suggest something harder" action -- only ever runs when
   # requested (see SuggestHarderAchievement), never automatically
   # alongside the normal recommendations. Restricted to the result's own
@@ -48,9 +51,10 @@ class ResultsController < ApplicationController
   # same record.
   def harder
     result = Result.find(params[:id])
+    return unless require_verified_owner!(result)
 
-    if current_user_owns_result?(result)
-      outcome = SuggestHarderAchievement.call(current_user, client_ip: client_ip)
+    if verified_user
+      outcome = SuggestHarderAchievement.call(verified_user, client_ip: client_ip)
       result.populate_harder!(outcome[:ids], outcome[:why])
     end
 
@@ -64,12 +68,13 @@ class ResultsController < ApplicationController
   # else's link could force a re-sync and a new Result on their behalf.
   def recalculate
     result = Result.find(params[:id])
-    return redirect_to(result_path(result)) unless current_user_owns_result?(result)
+    return unless require_verified_owner!(result)
+    return redirect_to(result_path(result)) unless verified_user
 
-    with_steam_retry { SyncUserSteamAchievements.call(current_user) }
-    RecommendNextAchievements.call(current_user, client_ip: client_ip)
+    with_steam_retry { SyncUserSteamAchievements.call(verified_user) }
+    RecommendNextAchievements.call(verified_user, client_ip: client_ip)
 
-    redirect_to result_path(Result.snapshot_or_reuse(current_user))
+    redirect_to result_path(Result.snapshot_or_reuse(verified_user))
   rescue Steam::SteamError
     # See SessionsController#create's identical rescue -- same cause
     # (the profile's "Game details" privacy setting isn't Public).
