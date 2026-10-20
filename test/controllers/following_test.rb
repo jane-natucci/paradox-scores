@@ -129,6 +129,20 @@ class FollowingTest < ActionDispatch::IntegrationTest
     assert_select "#timeline li", text: /calculated/
   end
 
+  test "a followed player's newly tracked achievement shows in the timeline under Everything only" do
+    @me.follows.create!(followed: @friend)
+    @friend.tracked_achievements.create!(achievement: @ach)
+    @stranger.tracked_achievements.create!(achievement: @other_ach)
+    sign_in_through_steam
+
+    get cockpit_path
+    assert_select "#timeline li", 1
+    assert_select "#timeline li", text: /Friend.*is going for.*Friend Feat/m
+
+    get cockpit_path(feed: "unlocks")
+    assert_select "#timeline li", 0
+  end
+
   test "pre-rework calculations don't appear in the timeline" do
     @me.follows.create!(followed: @friend)
     Result.snapshot(@friend).update!(unlocked_snapshot: [ { "name" => "Old", "rarity_tier" => "blue", "points" => 50 } ])

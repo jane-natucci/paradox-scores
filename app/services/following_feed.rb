@@ -1,11 +1,12 @@
-# What the players you follow have been up to: their unlocks and their calculations,
-# newest first. Both are public already (profiles and results are), so this only
-# gathers them in one place.
+# What the players you follow have been up to: their unlocks, their calculations and
+# the achievements they've started going for (shown under "Everything" only), newest
+# first. All of it is public already (profiles and results are), so this only gathers
+# it in one place.
 class FollowingFeed
   LIMIT = 30
   KINDS = %w[all unlocks calculations].freeze
 
-  Event = Struct.new(:kind, :at, :user, :achievement, :result)
+  Event = Struct.new(:kind, :at, :user, :achievement, :result) # kind: :unlock, :calculation or :focus
 
   def self.for(user, kind: "all", limit: LIMIT)
     new(user, kind, limit).events
@@ -26,6 +27,7 @@ class FollowingFeed
     all = []
     all += unlock_events(followed) unless @kind == "calculations"
     all += calculation_events(followed) unless @kind == "unlocks"
+    all += focus_events(followed) if @kind == "all"
     all.sort_by { |event| -event.at.to_f }.first(@limit)
   end
 
@@ -36,6 +38,12 @@ class FollowingFeed
     UserAchievement.where(user_id: users.keys).where.not(unlocked_at: nil)
                    .includes(:achievement).order(unlocked_at: :desc).limit(@limit)
                    .map { |ua| Event.new(:unlock, ua.unlocked_at, users.fetch(ua.user_id), ua.achievement, nil) }
+  end
+
+  def focus_events(followed)
+    users = followed.index_by(&:id)
+    TrackedAchievement.where(user_id: users.keys).includes(:achievement).order(created_at: :desc).limit(@limit)
+                      .map { |tracked| Event.new(:focus, tracked.created_at, users.fetch(tracked.user_id), tracked.achievement, nil) }
   end
 
   def calculation_events(followed)

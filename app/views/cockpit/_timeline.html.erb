@@ -28,6 +28,10 @@
                 <span class="text-neutral-500">unlocked</span>
                 <%= link_to event.achievement.name, achievement_path(event.achievement), class: "hover:underline" %>
                 <span class="text-xs uppercase <%= achievement_tier_class(event.achievement) %>"><%= achievement_tier_label(event.achievement) %></span>
+              <% elsif event.kind == :focus %>
+                <span class="text-neutral-500">is going for</span>
+                <%= link_to event.achievement.name, achievement_path(event.achievement), class: "hover:underline" %>
+                <span class="text-xs uppercase <%= achievement_tier_class(event.achievement) %>"><%= achievement_tier_label(event.achievement) %></span>
               <% else %>
                 <span class="text-neutral-500">calculated</span>
                 <%= link_to event.result.score, result_path(event.result), class: "font-semibold hover:underline #{rarity_text_class(event.result.tier_key)}" %>
