@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_21_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_21_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -105,6 +105,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_21_110000) do
     t.string "game", null: false
     t.text "harder_reason"
     t.jsonb "harder_snapshot", default: [], null: false
+    t.integer "playtime_minutes"
     t.text "recommended_reason"
     t.jsonb "recommended_snapshot", default: [], null: false
     t.integer "score", null: false
@@ -156,6 +157,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_21_110000) do
     t.string "game", null: false
     t.integer "harder_achievement_ids", default: [], null: false, array: true
     t.text "harder_reason"
+    t.integer "playtime_minutes"
     t.string "recommendations_source_hash"
     t.integer "recommended_achievement_ids", default: [], null: false, array: true
     t.datetime "recommended_at"

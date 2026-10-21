@@ -17,6 +17,9 @@
     <span class="<%= score_classes %>"><%= @profile_user.score %></span>
   <% end %>
   &middot; <%= score_tier_name(@profile_user.score) %> &middot; <%= tier_label(score_tier(@profile_user.score)) %> tier
+  <% if (playtime = playtime_label(@profile_user.playtime_minutes)) %>
+    &middot; <span id="playtime"><%= playtime %></span>
+  <% end %>
 </p>
 
 <div class="text-center mb-8 -mt-4" id="follow">

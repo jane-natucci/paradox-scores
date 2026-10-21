@@ -2,6 +2,7 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
 Sidekiq.testing!(:fake)
+SyncUserPlaytime.enabled = false # a second Steam call on every sync; its own tests turn it on
 
 module ActiveSupport
   class TestCase

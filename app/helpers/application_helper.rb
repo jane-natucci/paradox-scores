@@ -163,6 +163,14 @@ module ApplicationHelper
     "#{ACHIEVEMENTS_APP_BASE_URL}/login/steam_id?#{params.to_query}"
   end
 
+  # "1,234 h played", from Steam's minutes; nil when Steam didn't say (or it's zero).
+  def playtime_label(minutes)
+    return if minutes.blank? || minutes.zero?
+
+    hours = (minutes / 60.0).round
+    hours.zero? ? "under 1 h played" : "#{number_with_delimiter(hours)} h played"
+  end
+
   # See ScoreTier for the tier data itself -- kept there (not here) so
   # SessionsController can also use it when snapshotting a Result.
   def score_tier(score)

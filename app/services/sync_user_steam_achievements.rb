@@ -43,6 +43,8 @@ class SyncUserSteamAchievements
       score: Achievement.where(id: unlocked_achievement_ids).sum(:difficulty_points),
       synced_at: Time.current
     )
+
+    SyncUserPlaytime.call(user)
   end
 
   private

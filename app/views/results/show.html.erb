@@ -28,6 +28,10 @@
   </div>
   <p class="text-neutral-500 mt-2 text-sm uppercase tracking-widest">
     <%= @result.tier_name %> &middot; <%= tier_label(@result.tier_key) %> tier
+    <%# Older results have no snapshot of it: show what Steam says now. %>
+    <% if (playtime = playtime_label(@result.playtime_minutes || @result_owner&.playtime_minutes)) %>
+      &middot; <span id="playtime"><%= playtime %></span>
+    <% end %>
   </p>
   <p class="text-neutral-500 text-sm mt-3">
     <%= @result.unlocked_count %> of <%= @result.total_achievements_count %> achievements unlocked

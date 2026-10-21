@@ -51,6 +51,7 @@ class Result < ApplicationRecord
       tier_key: tier[:key],
       tier_name: tier[:name],
       unlocked_count: unlocked.count,
+      playtime_minutes: user.playtime_minutes,
       total_achievements_count: Achievement.where(game: user.game).count,
       recommended_snapshot: user.recommended_achievements.map { |achievement| achievement_snapshot(achievement) },
       recommended_reason: user.recommended_reason,
