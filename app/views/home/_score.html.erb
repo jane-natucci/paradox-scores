@@ -1,7 +1,7 @@
 <% tier = score_tier(current_user.score) %>
 <div class="text-center mb-16">
   <div class="text-8xl font-black tabular-nums drop-shadow-lg cursor-help score-shimmer <%= rarity_text_class(tier) %> <%= rarity_glow_class(tier) %>"
-       title="<%= score_tier_tooltip %>">
+       title="<%= score_tier_tooltip(current_user.score) %>">
     <%= current_user.score %>
   </div>
   <p class="text-neutral-500 mt-2 text-sm uppercase tracking-widest">

@@ -23,7 +23,7 @@
 
 <div class="text-center mb-16">
   <div class="text-8xl font-black tabular-nums drop-shadow-lg cursor-help score-shimmer <%= rarity_text_class(@result.tier_key) %> <%= rarity_glow_class(@result.tier_key) %>"
-       title="<%= score_tier_tooltip %>">
+       title="<%= score_tier_tooltip(@result.score) %>">
     <%= @result.score %>
   </div>
   <p class="text-neutral-500 mt-2 text-sm uppercase tracking-widest">

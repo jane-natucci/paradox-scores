@@ -185,9 +185,24 @@ module ApplicationHelper
     ScoreTier.for(score)[:message]
   end
 
-  # Native-title tooltip text listing every tier's score range, ascending.
-  def score_tier_tooltip
-    ascending = ScoreTier::ALL.reverse
+  # The most this game's achievements can add up to. A tier above it can't be reached
+  # by anybody here (HoI4 tops out at Master, CK3 at Expert), so it isn't listed.
+  MAX_SCORE_CACHE_EXPIRY = 1.hour
+
+  def max_score_for_game(slug)
+    Rails.cache.fetch("max_score/#{slug}", expires_in: MAX_SCORE_CACHE_EXPIRY) do
+      Achievement.where(game: slug).sum(:difficulty_points)
+    end
+  end
+
+  # Native-title tooltip text listing the score range of every tier that can be reached
+  # in this game, ascending. `score` keeps the viewer's own tier listed even if the game's
+  # maximum has since dropped below it.
+  def score_tier_tooltip(score = 0)
+    ceiling = current_game ? max_score_for_game(current_game[:slug]) : 0
+    ceiling = [ ceiling, score ].max
+    tiers = ceiling.zero? ? ScoreTier::ALL : ScoreTier::ALL.select { |tier| tier[:min] <= ceiling }
+    ascending = tiers.reverse
     ascending.each_with_index.map do |tier, index|
       next_tier = ascending[index + 1]
       range = next_tier ? "#{number_with_delimiter(tier[:min])}–#{number_with_delimiter(next_tier[:min] - 1)}" : "#{number_with_delimiter(tier[:min])}+"
