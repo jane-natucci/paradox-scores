@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
+# Signed-in pages and the Steam sign-in redirect: nothing for a crawler to index.
+Disallow: /steam/
+Disallow: /cockpit
+Disallow: /report-bug
 
 Sitemap: https://eu4.jane.berlin/sitemap.xml

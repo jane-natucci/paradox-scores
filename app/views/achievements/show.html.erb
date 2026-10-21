@@ -41,7 +41,7 @@
       <p class="text-xs text-neutral-500">Calculate your score first, then you can track achievements.</p>
     <% else %>
       <%= link_to "Sign in through Steam to track this", steam_login_path(return_to: achievement_path(@achievement)),
-            class: "text-sm text-neutral-400 hover:text-neutral-200 underline" %>
+            rel: "nofollow", class: "text-sm text-neutral-400 hover:text-neutral-200 underline" %>
     <% end %>
   </div>
 

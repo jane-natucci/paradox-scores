@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_20_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_21_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -117,6 +117,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_20_140000) do
     t.datetime "updated_at", null: false
     t.index ["created_at"], name: "index_results_on_created_at"
     t.index ["steam_id"], name: "index_results_on_steam_id"
+  end
+
+  create_table "steam_logins", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "game", null: false
+    t.string "steam_id", null: false
+    t.datetime "updated_at", null: false
+    t.index ["steam_id", "created_at"], name: "index_steam_logins_on_steam_id_and_created_at"
   end
 
   create_table "tracked_achievements", force: :cascade do |t|

@@ -1,6 +1,7 @@
 # "Sign in through Steam": Steam's own OpenID, which -- unlike pasting a profile URL
-# (SessionsController) -- proves who you are. Only used to like and comment on news
-# posts. Nothing is stored beyond the signed session cookie and what you write.
+# (SessionsController) -- proves who you are. Used for likes and comments on news posts
+# and for the cockpit, follows and tracked achievements. Besides the signed session
+# cookie, only the Steam id, game and time of each sign-in are logged (SteamLogin).
 class SteamLoginsController < ApplicationController
   def new
     session[:steam_return_to] = safe_local_path(params[:return_to])
@@ -19,6 +20,7 @@ class SteamLoginsController < ApplicationController
     reset_session # a fresh session on sign-in, so a planted session id can't be reused
     session[:user_id] = profile_login if profile_login
     session[:verified_steam] = { "id" => steam_id, "name" => name, "avatar" => avatar }
+    log_sign_in(steam_id)
     redirect_to(safe_local_path(return_to) || news_index_path, notice: "Signed in as #{name}.")
   end
 
@@ -28,6 +30,15 @@ class SteamLoginsController < ApplicationController
   end
 
   private
+
+  # Logged so I can see who has used the signed-in features, and pinged to my phone the
+  # first time somebody other than me ever signs in. Never allowed to break a sign-in.
+  def log_sign_in(steam_id)
+    first = SteamLogin.record(steam_id: steam_id, game: current_game[:slug])
+    NotifyNewSignInWorker.enqueue(current_game[:slug]) if first && !OWNER_STEAM_IDS.include?(steam_id)
+  rescue StandardError => error
+    Rails.logger.warn("Sign-in not logged: #{error.class}: #{error.message}")
+  end
 
   def realm
     Rails.env.production? ? "https://#{request.host}" : request.base_url

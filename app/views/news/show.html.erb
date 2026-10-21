@@ -27,7 +27,7 @@
       <% else %>
         <span class="inline-flex items-center gap-2 text-sm text-neutral-400">👍 <span><%= pluralize(@like_count, "like") %></span></span>
         <%= link_to "Sign in through Steam to like or comment", steam_login_path(return_to: news_path(@news_post)),
-              class: "text-sm text-neutral-300 underline hover:text-neutral-100" %>
+              rel: "nofollow", class: "text-sm text-neutral-300 underline hover:text-neutral-100" %>
       <% end %>
     </div>
 

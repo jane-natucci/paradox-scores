@@ -74,4 +74,65 @@ class SteamLoginsControllerTest < ActionDispatch::IntegrationTest
     assert_nil session[:verified_steam]
     assert_equal user.id, session[:user_id]
   end
+
+  # --- the sign-in log, and the ping for somebody new ---
+
+  test "a sign-in is logged with the Steam id and game, and a first-time stranger is pinged to my phone" do
+    assert_difference "SteamLogin.count", 1 do
+      sign_in_through_steam
+    end
+
+    login = SteamLogin.last
+    assert_equal [ STEAM_ID, "vic3" ], [ login.steam_id, login.game ]
+    assert_equal 1, NotifyNewSignInWorker.jobs.size
+    assert_equal [ "vic3" ], NotifyNewSignInWorker.jobs.last["args"]
+  end
+
+  test "signing in again is logged but not announced again" do
+    sign_in_through_steam
+    Sidekiq::Worker.clear_all
+
+    assert_difference "SteamLogin.count", 1 do
+      sign_in_through_steam
+    end
+
+    assert_empty NotifyNewSignInWorker.jobs
+  end
+
+  test "my own sign-ins are logged but never pinged" do
+    sign_in_through_steam(steam_id: OWNER_ID)
+
+    assert_equal 1, SteamLogin.where(steam_id: OWNER_ID).count
+    assert_empty NotifyNewSignInWorker.jobs
+  end
+
+  test "a failure to log the sign-in doesn't stop the sign-in" do
+    stub_module_method(SteamLogin, :record, ->(**) { raise ActiveRecord::StatementInvalid, "boom" }) do
+      sign_in_through_steam(return_to: "/news/7")
+    end
+
+    assert_redirected_to "/news/7"
+    assert_equal STEAM_ID, session[:verified_steam]["id"]
+  end
+end
+
+class NotifyNewSignInWorkerTest < ActiveSupport::TestCase
+  test "sends generic text naming only the game" do
+    sent = nil
+    stub_module_method(Ntfy, :configured?, true) do
+      stub_module_method(Ntfy, :publish, ->(title:, message:) { sent = [ title, message ] }) do
+        NotifyNewSignInWorker.new.perform("eu4")
+      end
+    end
+
+    assert_equal [ "🔑 New sign-in", "Someone signed in through Steam on EU4" ], sent
+  end
+
+  test "does nothing when ntfy isn't set up" do
+    stub_module_method(Ntfy, :configured?, false) do
+      stub_module_method(Ntfy, :publish, ->(**) { flunk "should not publish" }) do
+        NotifyNewSignInWorker.new.perform("eu4")
+      end
+    end
+  end
 end

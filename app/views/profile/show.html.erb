@@ -34,7 +34,7 @@
     <p class="text-xs text-neutral-600 mt-2">Their unlocks and calculations will show in your cockpit.</p>
   <% elsif !verified_steam? %>
     <%= link_to "Sign in through Steam to follow", steam_login_path(return_to: profile_path(@profile_user)),
-          class: "text-sm text-neutral-400 hover:text-neutral-200 underline" %>
+          rel: "nofollow", class: "text-sm text-neutral-400 hover:text-neutral-200 underline" %>
   <% end %>
 </div>
 

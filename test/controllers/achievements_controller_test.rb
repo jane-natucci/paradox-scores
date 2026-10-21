@@ -104,4 +104,15 @@ class AchievementsControllerTest < ActionDispatch::IntegrationTest
     assert_select "[data-achievement-search-target='input']"
     assert_select "header button[data-action='achievement-search#open']"
   end
+
+  test "the sign-in links tell crawlers not to follow them, and robots.txt keeps them out of the sign-in paths" do
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_NF", name: "NF", description: "d",
+      global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
+
+    get achievement_path(achievement)
+
+    assert_select "a[href*='/steam/login'][rel='nofollow']"
+    robots = Rails.public_path.join("robots.txt").read
+    %w[/steam/ /cockpit /report-bug].each { |path| assert_includes robots, "Disallow: #{path}" }
+  end
 end
