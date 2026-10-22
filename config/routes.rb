@@ -18,6 +18,9 @@ Rails.application.routes.draw do
 
   mount Sidekiq::Web => "/sidekiq"
 
+  # For jane.berlin's daily visitors report; needs the shared token (see ReportToken).
+  get "internal/daily_calculations", to: "internal/daily_calculations#show"
+
   root "home#index"
   post "login", to: "sessions#create"
   delete "logout", to: "sessions#destroy"

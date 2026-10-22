@@ -4,5 +4,6 @@ Allow: /
 Disallow: /steam/
 Disallow: /cockpit
 Disallow: /report-bug
+Disallow: /internal
 
 Sitemap: https://eu4.jane.berlin/sitemap.xml
