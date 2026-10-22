@@ -1,3 +1,9 @@
+# Strict order: everything in "default" (pings, the cron jobs) is taken before any job in
+# "resync" (the background refreshes of every active player), so those can never delay it.
+:queues:
+  - default
+  - resync
+
 :scheduler:
   :schedule:
     enqueue_active_user_resyncs:

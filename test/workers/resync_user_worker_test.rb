@@ -43,4 +43,19 @@ class ResyncUserWorkerTest < ActiveSupport::TestCase
       assert_raises(RuntimeError) { ResyncUserWorker.new.perform(user.id) }
     end
   end
+
+  test "runs on the resync queue, and skips the playtime call that background refreshes can't afford" do
+    assert_equal "resync", ResyncUserWorker.get_sidekiq_options["queue"].to_s
+    user = User.create!(game: "vic3", steam_id: "76500000000000076", display_name: "NoPlaytime", score: 0,
+                         synced_at: 1.day.ago, recommended_achievement_ids: [], recommendations_source_hash: "x")
+    SyncUserPlaytime.enabled = true
+
+    stub_module_method(Steam::Player, :owned_games, ->(*, **) { flunk "the background refresh must not fetch playtime" }) do
+      stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do
+        ResyncUserWorker.new.perform(user.id)
+      end
+    end
+  ensure
+    SyncUserPlaytime.enabled = false
+  end
 end

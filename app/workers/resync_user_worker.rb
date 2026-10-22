@@ -13,13 +13,19 @@ class ResyncUserWorker
   include Sidekiq::Job
   include SteamRetryable
 
-  sidekiq_options queue: :default
+  # Its own queue, served after "default" (see config/sidekiq.yml): a long line of
+  # refreshes must never hold up anything more urgent.
+  QUEUE = "resync".freeze
+
+  sidekiq_options queue: QUEUE, retry: 3
 
   def perform(user_id)
     user = User.find_by(id: user_id)
     return unless user
 
-    with_steam_retry { SyncUserSteamAchievements.call(user) }
+    # No playtime here: it is a second Steam call per user, which would halve how many
+    # a cycle gets through. It's refreshed whenever the player logs in or recalculates.
+    with_steam_retry { SyncUserSteamAchievements.call(user, playtime: false) }
   rescue Steam::SteamError
     # Profile's "Game details" privacy setting isn't Public (or the
     # account's gone private/deleted since they last visited) -- nothing

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_10_21_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_10_22_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -162,6 +162,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_10_21_130000) do
     t.integer "recommended_achievement_ids", default: [], null: false, array: true
     t.datetime "recommended_at"
     t.text "recommended_reason"
+    t.datetime "resync_queued_at"
     t.integer "score", default: 0, null: false
     t.string "steam_id", null: false
     t.datetime "synced_at"

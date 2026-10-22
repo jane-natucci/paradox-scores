@@ -7,12 +7,14 @@
 # common-but-hard one). Runs synchronously on login/refresh — one Steam API
 # call, fast enough for the request cycle.
 class SyncUserSteamAchievements
-  def self.call(user)
-    new(user).call
+  # playtime: false skips the second Steam call (hours played), for the background refresh.
+  def self.call(user, playtime: true)
+    new(user, playtime: playtime).call
   end
 
-  def initialize(user)
+  def initialize(user, playtime: true)
     @user = user
+    @playtime = playtime
   end
 
   def call
@@ -44,7 +46,7 @@ class SyncUserSteamAchievements
       synced_at: Time.current
     )
 
-    SyncUserPlaytime.call(user)
+    SyncUserPlaytime.call(user) if @playtime
   end
 
   private
