@@ -46,4 +46,37 @@ class TechLibraryButtonTest < ActionDispatch::IntegrationTest
       assert game[:tech_name].present?, game[:slug]
     end
   end
+
+  # --- the tab icon: the tech library's own ---
+
+  %w[eu4 vic3 eu5].each do |slug|
+    test "#{slug}: the tab icon is the tech library's badge, and the file exists" do
+      host! "#{slug}.example.com"
+
+      get root_path
+
+      href = css_select("link[rel=icon]").map { |link| link["href"] }
+      assert_equal 1, href.size
+      assert_match %r{\A/assets/favicons/#{slug}-[0-9a-f]+\.svg\z}, href.first
+      assert Rails.root.join("app/assets/images/favicons/#{slug}.svg").exist?
+    end
+  end
+
+  %w[hoi4 ck3 ck2].each do |slug|
+    test "#{slug}: keeps the shared tab icon until it has a tech library of its own" do
+      host! "#{slug}.example.com"
+
+      get root_path
+
+      assert_equal [ "/icon.png", "/icon.svg" ], css_select("link[rel=icon]").map { |link| link["href"] }
+    end
+  end
+
+  test "every favicon is a 32x32 SVG badge with its content inside the canvas" do
+    Dir[Rails.root.join("app/assets/images/favicons/*.svg")].each do |file|
+      svg = File.read(file)
+      assert_match(/viewBox="0 0 32 32"/, svg, file)
+      assert_match(/<circle cx="16" cy="16" r="15"/, svg, file)
+    end
+  end
 end
