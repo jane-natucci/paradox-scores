@@ -17,7 +17,10 @@ class NewsFeedbackTest < ActionDispatch::IntegrationTest
     page
 
     assert_response :success
-    assert_select "#feedback", text: /1 like/
+    assert_select "#like-count", text: "1"
+    assert_select "#feedback svg"
+    assert_select "#feedback", text: /\d+ likes?/, count: 0
+    assert_select "#feedback button", 0
     assert_select "#feedback a[href*='/steam/login']", text: /Sign in through Steam/
     assert_select ".news-comment", 1
     assert_select ".news-comment", text: /Reader.*Nice one/m
@@ -29,7 +32,7 @@ class NewsFeedbackTest < ActionDispatch::IntegrationTest
 
     page
 
-    assert_select "#feedback button", text: /Like/
+    assert_select "#feedback button[aria-label='Like this post']"
     assert_select "form#comment-form textarea"
     assert_select "#feedback", text: /Commenter/
     assert_select "#feedback a[href*='/steam/login']", 0
@@ -51,7 +54,8 @@ class NewsFeedbackTest < ActionDispatch::IntegrationTest
     assert_redirected_to news_path(@post, anchor: "feedback")
     assert_equal 1, @post.likes.count
     page
-    assert_select "#feedback button[aria-pressed=true]", text: /Liked/
+    assert_select "#feedback button[aria-pressed=true][aria-label='Remove your like']"
+    assert_select "#like-count", text: "1"
 
     post news_like_path(@post)
     assert_equal 0, @post.likes.count
@@ -212,5 +216,41 @@ class NewsFeedbackTest < ActionDispatch::IntegrationTest
     end
 
     assert_equal [ "still saved" ], NewsComment.pluck(:body)
+  end
+
+  # --- how it looks ---
+
+  test "the like control is a glyph and a bare number: no emoji, no word, no pill" do
+    @post.likes.create!(steam_id: "1")
+    @post.likes.create!(steam_id: "2")
+    sign_in_through_steam
+
+    page
+
+    button = css_select("#feedback button[aria-pressed]").first
+    assert_not_nil button
+    assert_equal "2", button.text.strip
+    assert_not_includes button.to_s, "👍"
+    assert_no_match(/rounded-full|border/, button["class"])
+    assert_select "#feedback button svg path", 2
+  end
+
+  test "once you've liked it the glyph is filled in" do
+    sign_in_through_steam
+    post news_like_path(@post)
+
+    page
+
+    assert_select "#feedback button[aria-pressed=true] svg[fill=currentColor]"
+  end
+
+  test "no 'N comments' heading while there are none, and one once there are" do
+    page
+    assert_select "#feedback h3", 0
+    assert_no_match(/0 comments/, response.body)
+
+    @post.comments.create!(steam_id: "2", display_name: "Reader", body: "Nice one")
+    page
+    assert_select "#feedback h3", text: "1 comment"
   end
 end
