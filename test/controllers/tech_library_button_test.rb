@@ -50,8 +50,8 @@ class TechLibraryButtonTest < ActionDispatch::IntegrationTest
 
   # --- the tab icon: the tech library's own ---
 
-  %w[eu4 vic3 eu5 ck3].each do |slug|
-    test "#{slug}: the tab icon is the tech library's badge, and the file exists" do
+  %w[eu4 vic3 eu5 ck3 hoi4].each do |slug|
+    test "#{slug}: the tab icon is its own badge, and the file exists" do
       host! "#{slug}.example.com"
 
       get root_path
@@ -63,8 +63,8 @@ class TechLibraryButtonTest < ActionDispatch::IntegrationTest
     end
   end
 
-  %w[hoi4 ck2].each do |slug|
-    test "#{slug}: keeps the shared tab icon until it has a tech library of its own" do
+  %w[ck2].each do |slug|
+    test "#{slug}: keeps the shared tab icon until it has a badge of its own" do
       host! "#{slug}.example.com"
 
       get root_path
