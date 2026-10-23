@@ -75,6 +75,15 @@
       <% end %>
     </main>
 
+    <%# A quiet cog in the corner, for the games that have a tech library site. %>
+    <% if current_game[:tech_url] %>
+      <%= link_to current_game[:tech_url], id: "tech-library", title: "Tech library: #{current_game[:tech_name]}",
+            "aria-label": "Open the tech library: #{current_game[:tech_name]}",
+            class: "fixed bottom-4 right-4 z-40 flex size-10 items-center justify-center rounded-full border border-neutral-700/60 bg-neutral-900/60 text-neutral-300 opacity-50 transition hover:opacity-100 hover:text-white focus-visible:opacity-100" do %>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+      <% end %>
+    <% end %>
+
     <%# Opened with "f" (or the header's Find button): fuzzy search over this game's achievements. %>
     <div class="hidden fixed inset-0 z-50 bg-black/70 flex items-start justify-center px-4 pt-[12vh]"
          data-achievement-search-target="panel" data-action="click->achievement-search#closeOnBackdrop">

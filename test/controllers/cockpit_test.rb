@@ -110,8 +110,8 @@ class CockpitTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "svg polyline", 3
-    assert_select "svg circle", 26
-    assert_select "svg circle title", text: /you 1, median 1.5, top 10% 4.1 \(4 active players\)/
+    assert_select "#pace svg circle", 26
+    assert_select "#pace svg circle title", text: /you 1, median 1.5, top 10% 4.1 \(4 active players\)/
     assert_no_match "Rival1", response.body
   end
 
@@ -120,7 +120,7 @@ class CockpitTest < ActionDispatch::IntegrationTest
 
     get cockpit_path(per: "month")
 
-    assert_select "svg circle", 12
+    assert_select "#pace svg circle", 12
   end
 
   test "an unknown period falls back to weekly" do
@@ -128,7 +128,7 @@ class CockpitTest < ActionDispatch::IntegrationTest
 
     get cockpit_path(per: "decade; drop table")
 
-    assert_select "svg circle", 26
+    assert_select "#pace svg circle", 26
   end
 
   # --- tracking ---

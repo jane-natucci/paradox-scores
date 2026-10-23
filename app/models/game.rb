@@ -2,9 +2,12 @@
 # constant rather than a DB table, same pattern as Achievement::RARITY_TIERS/
 # ScoreTier::ALL/Achievement::DIFFICULTY_POINTS.
 class Game
+  # A game with tech_url/tech_name has a "tech library" (a reference site read from the
+  # game files, for players chasing achievements); its sites show a cog button to it.
   ALL = [
     { slug: "vic3", steam_app_id: 529_340, name: "Victoria 3",
-      wiki_achievements_url: "https://vic3.paradoxwikis.com/Achievements" },
+      wiki_achievements_url: "https://vic3.paradoxwikis.com/Achievements",
+      tech_name: "Vic3 Tech Tree", tech_url: "https://vic3tech.jane.berlin/" },
     { slug: "hoi4", steam_app_id: 394_360, name: "Hearts of Iron IV",
       wiki_achievements_url: "https://hoi4.paradoxwikis.com/Achievements" },
     { slug: "ck3", steam_app_id: 1_158_310, name: "Crusader Kings III",
@@ -12,10 +15,12 @@ class Game
     { slug: "ck2", steam_app_id: 203_770, name: "Crusader Kings II",
       wiki_achievements_url: "https://ck2.paradoxwikis.com/Achievements" },
     { slug: "eu5", steam_app_id: 3_450_310, name: "Europa Universalis V",
-      wiki_achievements_url: "https://eu5.paradoxwikis.com/Achievements" },
+      wiki_achievements_url: "https://eu5.paradoxwikis.com/Achievements",
+      tech_name: "EU5 Tech Tree", tech_url: "https://eu5tech.jane.berlin/" },
     { slug: "eu4", steam_app_id: 236_850, name: "Europa Universalis IV",
       wiki_achievements_url: "https://eu4.paradoxwikis.com/Achievements",
-      short_name: "EU4" }
+      short_name: "EU4",
+      tech_name: "EU4 tech", tech_url: "https://eu4tech.jane.berlin/" }
   ].freeze
 
   # Games with a real subdomain/cert/CloudFront alias provisioned.
