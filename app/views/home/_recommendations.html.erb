@@ -32,7 +32,7 @@
                 <span class="text-xs uppercase shrink-0 <%= achievement_tier_class(achievement) %>"><%= achievement_tier_label(achievement) %></span>
               <% end %>
             </div>
-            <p class="text-sm text-neutral-500 truncate"><%= achievement.description %></p>
+            <p class="text-sm text-neutral-500 truncate"><%= linked_description(achievement) %></p>
           </div>
           <span class="ml-auto text-sm text-neutral-500 shrink-0">+<%= achievement_points(achievement) %></span>
         </div>

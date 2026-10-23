@@ -34,6 +34,11 @@ module ApplicationHelper
   # a future CDN change would hit this same failure mode again. Same
   # pattern as the achievements app's own achievement_icon_onerror. Add
   # as the `onerror:` option on an `image_tag` call.
+  # An achievement's text with the countries it names linked to the game's tech library.
+  def linked_description(achievement)
+    CountryLinks.linkify(achievement.description, game: achievement.game, exclude: CountryLinks.exclusions_for(achievement))
+  end
+
   def achievement_icon_onerror
     "this.onerror=null;this.src='#{image_path("achievement-placeholder.svg")}';"
   end

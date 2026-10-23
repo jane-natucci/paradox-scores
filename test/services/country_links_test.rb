@@ -1,0 +1,99 @@
+require "test_helper"
+
+class CountryLinksTest < ActiveSupport::TestCase
+  DATA = {
+    "default_date" => "1444.11.11",
+    "names" => { "France" => [ "FRA", "1444.11.11" ], "USA" => [ "USA", "1776.7.4" ], "Great Britain" => [ "GBR", "1718.12.17" ],
+                 "Delhi" => [ "DLH", "1444.11.11" ], "Kong" => [ "KNG", "1444.11.11" ] }
+  }.freeze
+
+  setup { CountryLinks.reset! }
+  teardown do
+    Rails.configuration.x.country_links_source = ->(_base) { nil }
+    CountryLinks.reset!
+  end
+
+  def with_source(source)
+    Rails.configuration.x.country_links_source = source
+    yield
+  end
+
+  test "links a country name to its page in the tech library, at the default start" do
+    with_source(->(_) { DATA }) do
+      html = CountryLinks.linkify("Starting as France, win.", game: "eu4")
+
+      assert_includes html, %(<a target="_blank" rel="noopener" title="Open France in the tech library")
+      assert_includes html, 'href="https://eu4tech.jane.berlin/#FRA/overview"'
+      assert_includes html, ">France</a>, win."
+      assert html.html_safe?
+    end
+  end
+
+  test "opens the start the country first exists at: the USA only exists from 1776" do
+    with_source(->(_) { DATA }) do
+      html = CountryLinks.linkify("Start as USA in 1776 bookmark.", game: "eu4")
+
+      assert_includes html, 'href="https://eu4tech.jane.berlin/#USA/overview/1776.7.4"'
+      assert_includes CountryLinks.linkify("Form Great Britain.", game: "eu4"), 'href="https://eu4tech.jane.berlin/#GBR/overview/1718.12.17"'
+    end
+  end
+
+  test "prefers the longer name and respects word boundaries" do
+    with_source(->(_) { DATA }) do
+      assert_not_includes CountryLinks.linkify("Francesca", game: "eu4"), "<a "
+      assert_not_includes CountryLinks.linkify("Prefrance", game: "eu4"), "<a "
+      assert_includes CountryLinks.linkify("Great Britain", game: "eu4"), ">Great Britain</a>"
+    end
+  end
+
+  test "escapes the text it is given" do
+    with_source(->(_) { DATA }) do
+      html = CountryLinks.linkify(%(<script>alert("x")</script> France & more), game: "eu4")
+
+      assert_not_includes html, "<script>"
+      assert_includes html, "&lt;script&gt;"
+      assert_includes html, "&amp; more"
+      assert_includes html, ">France</a>"
+    end
+  end
+
+  test "leaves out names the achievement uses for places, and phrases that only contain a country's name" do
+    with_source(->(_) { DATA }) do
+      html = CountryLinks.linkify("Own Hong Kong and the Delhi province as France.", game: "eu4", exclude: [ "Delhi" ])
+
+      assert_not_includes html, ">Kong</a>"
+      assert_not_includes html, ">Delhi</a>"
+      assert_includes html, ">France</a>"
+    end
+  end
+
+  test "exclusions come from the achievement's steam_api_name" do
+    achievement = Achievement.new(steam_api_name: "achievement_new_new_deli")
+
+    assert_equal [ "Delhi" ], CountryLinks.exclusions_for(achievement)
+    assert_equal [], CountryLinks.exclusions_for(Achievement.new(steam_api_name: "nope"))
+    assert_equal [], CountryLinks.exclusions_for(nil)
+  end
+
+  test "shows plain escaped text when the library can't be reached, and doesn't ask again straight away" do
+    calls = 0
+    with_source(->(_) { calls += 1; raise Timeout::Error }) do
+      assert_equal "As France &amp; co.", CountryLinks.linkify("As France & co.", game: "eu4")
+      CountryLinks.linkify("As France", game: "eu4")
+      assert_equal 1, calls
+    end
+  end
+
+  test "a game with no tech library gets plain text" do
+    with_source(->(_) { DATA }) do
+      assert_equal "As France.", CountryLinks.linkify("As France.", game: "ck2")
+    end
+  end
+
+  test "empty or missing text is fine" do
+    with_source(->(_) { DATA }) do
+      assert_equal "", CountryLinks.linkify(nil, game: "eu4")
+      assert_equal "", CountryLinks.linkify("", game: "eu4")
+    end
+  end
+end

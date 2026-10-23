@@ -21,7 +21,7 @@
   </div>
 
   <% if @achievement.description.present? %>
-    <p class="text-neutral-400 mb-10"><%= @achievement.description %></p>
+    <p class="text-neutral-400 mb-10"><%= linked_description(@achievement) %></p>
   <% end %>
 
   <div class="mb-10" id="track">

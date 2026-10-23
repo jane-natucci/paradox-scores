@@ -115,4 +115,21 @@ class AchievementsControllerTest < ActionDispatch::IntegrationTest
     robots = Rails.public_path.join("robots.txt").read
     %w[/steam/ /cockpit /report-bug].each { |path| assert_includes robots, "Disallow: #{path}" }
   end
+  test "GET show links the countries an EU4 achievement names to their page in the EU4 tech library" do
+    achievement = Achievement.create!(game: "eu4", steam_api_name: "achievement_liberty_or_death", name: "Liberty or Death",
+      description: "Start as USA in 1776 bookmark and own all your cores.",
+      global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
+    data = { "default_date" => "1444.11.11", "names" => { "USA" => [ "USA", "1776.7.4" ] } }
+    CountryLinks.reset!
+    Rails.configuration.x.country_links_source = ->(_) { data }
+    host! "eu4.example.com"
+
+    get achievement_path(achievement)
+
+    assert_response :success
+    assert_select "a[href=?]", "https://eu4tech.jane.berlin/#USA/overview/1776.7.4", text: "USA"
+  ensure
+    Rails.configuration.x.country_links_source = ->(_base) { nil }
+    CountryLinks.reset!
+  end
 end

@@ -22,6 +22,9 @@ Rails.application.configure do
   config.consider_all_requests_local = true
   config.cache_store = :null_store
 
+  # Country links (CountryLinks) read a file from the tech library's site; tests never reach for it.
+  config.x.country_links_source = ->(_base) { nil }
+
   # Render exception templates for rescuable exceptions and raise for other exceptions.
   config.action_dispatch.show_exceptions = :rescuable
 
