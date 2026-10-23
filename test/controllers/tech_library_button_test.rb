@@ -4,7 +4,8 @@ class TechLibraryButtonTest < ActionDispatch::IntegrationTest
   {
     "vic3" => "https://vic3tech.jane.berlin/",
     "eu4" => "https://eu4tech.jane.berlin/",
-    "eu5" => "https://eu5tech.jane.berlin/"
+    "eu5" => "https://eu5tech.jane.berlin/",
+    "ck3" => "https://ck3tech.jane.berlin/"
   }.each do |slug, url|
     test "#{slug}: a cog in the corner leads to its tech library" do
       host! "#{slug}.example.com"
@@ -19,7 +20,7 @@ class TechLibraryButtonTest < ActionDispatch::IntegrationTest
     end
   end
 
-  %w[hoi4 ck3 ck2].each do |slug|
+  %w[hoi4 ck2].each do |slug|
     test "#{slug}: no tech library, so no cog" do
       host! "#{slug}.example.com"
 
@@ -49,7 +50,7 @@ class TechLibraryButtonTest < ActionDispatch::IntegrationTest
 
   # --- the tab icon: the tech library's own ---
 
-  %w[eu4 vic3 eu5].each do |slug|
+  %w[eu4 vic3 eu5 ck3].each do |slug|
     test "#{slug}: the tab icon is the tech library's badge, and the file exists" do
       host! "#{slug}.example.com"
 
@@ -62,7 +63,7 @@ class TechLibraryButtonTest < ActionDispatch::IntegrationTest
     end
   end
 
-  %w[hoi4 ck3 ck2].each do |slug|
+  %w[hoi4 ck2].each do |slug|
     test "#{slug}: keeps the shared tab icon until it has a tech library of its own" do
       host! "#{slug}.example.com"
 
