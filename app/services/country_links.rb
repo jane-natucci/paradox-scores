@@ -89,7 +89,10 @@ class CountryLinks
     # The library's links.json as a Hash, or nil. Tests replace the source (config.x.country_links_source)
     # so none of them reaches the network.
     def fetch(base)
-      source = Rails.configuration.x.country_links_source || method(:download)
+      # config.x hands back an empty options object for a key nobody set (and that object claims to
+      # respond to everything), so only a real Proc counts as a configured source.
+      custom = Rails.configuration.x.country_links_source
+      source = custom.is_a?(Proc) ? custom : method(:download)
       data = source.call(base)
       names = data.is_a?(Hash) ? data["names"] : nil
       return nil unless names.is_a?(Hash) && names.any?

@@ -96,4 +96,13 @@ class CountryLinksTest < ActiveSupport::TestCase
       assert_equal "", CountryLinks.linkify("", game: "eu4")
     end
   end
+
+  test "without a configured source it downloads the library's links.json (as in production, where the config key is unset)" do
+    Rails.configuration.x.country_links_source = ActiveSupport::OrderedOptions.new
+    asked = []
+    stub_module_method(CountryLinks, :download, ->(base) { asked << base; DATA }) do
+      assert_includes CountryLinks.linkify("As France.", game: "eu4"), ">France</a>"
+    end
+    assert_equal [ "https://eu4tech.jane.berlin/" ], asked
+  end
 end
