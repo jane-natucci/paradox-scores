@@ -17,8 +17,8 @@ class NewsFeedbackTest < ActionDispatch::IntegrationTest
     page
 
     assert_response :success
-    assert_select "#like-count", text: "1"
-    assert_select "#feedback svg"
+    assert_select "#like-count", 0 # one like: a gold outline, no "1"
+    assert_select "#feedback span.text-amber-300 svg"
     assert_select "#feedback", text: /\d+ likes?/, count: 0
     assert_select "#feedback button", 0
     assert_select "#feedback a[href*='/steam/login']", text: /Sign in through Steam/
@@ -47,6 +47,19 @@ class NewsFeedbackTest < ActionDispatch::IntegrationTest
     assert_equal 0, NewsLike.count
   end
 
+  test "no likes: a plain thumb and no number; two or more: the number in a tag above the thumb, and in its label" do
+    page
+    assert_select "#feedback span.text-neutral-500 svg"
+    assert_select "#feedback .text-amber-300", 0
+    assert_select "#like-count", 0
+
+    @post.likes.create!(steam_id: "1")
+    @post.likes.create!(steam_id: "2")
+    page
+    assert_select "#feedback span.text-amber-300[aria-label=?]", "2 likes"
+    assert_select "#like-count", text: "2"
+  end
+
   test "a signed-in player's thumbs-up is counted once, pressing it again takes it back" do
     sign_in_through_steam
 
@@ -55,7 +68,7 @@ class NewsFeedbackTest < ActionDispatch::IntegrationTest
     assert_equal 1, @post.likes.count
     page
     assert_select "#feedback button[aria-pressed=true][aria-label='Remove your like']"
-    assert_select "#like-count", text: "1"
+    assert_select "#like-count", 0
 
     post news_like_path(@post)
     assert_equal 0, @post.likes.count

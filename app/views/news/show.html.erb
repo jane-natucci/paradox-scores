@@ -11,13 +11,21 @@
 
   <section id="feedback" class="mt-8">
     <div class="flex items-center justify-between gap-4">
+      <%# The thumb has a gold outline as soon as one person has liked this and is filled in once you have;
+          the number only exists from the second like on, in a small tag above the thumb on hover or focus.
+          Nothing at all for zero. Just the glyph: the whole of it is the button. %>
+      <% likes = @like_count.to_i %>
+      <% tone = likes.positive? ? "text-amber-300" : "text-neutral-400" %>
+      <% tag = capture do %>
+        <% if likes > 1 %><span id="like-count" aria-hidden="true" class="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-0.5 rounded bg-neutral-100 px-1.5 py-0.5 text-xs leading-none text-neutral-900 tabular-nums opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><%= likes %></span><% end %>
+      <% end %>
       <% if verified_steam? %>
-        <%# Just the glyph and the count, nothing around them: the whole of it is the button. %>
         <%= button_to news_like_path(@news_post), method: :post,
-              class: "inline-flex flex-col items-center gap-1 p-1 cursor-pointer #{@liked ? 'text-emerald-400' : 'text-neutral-400 hover:text-neutral-100'}",
-              form: { class: "m-0" }, "aria-pressed": @liked.to_s, "aria-label": (@liked ? "Remove your like" : "Like this post") do %>
+              class: "group relative inline-flex items-center p-1 cursor-pointer #{tone} #{'hover:text-neutral-100' unless likes.positive?}",
+              form: { class: "m-0" }, "aria-pressed": @liked.to_s,
+              "aria-label": (@liked ? "Remove your like" : "Like this post") + (likes > 1 ? " (#{likes} likes)" : "") do %>
           <%= render "news/thumb", filled: @liked %>
-          <span class="text-xs tabular-nums" id="like-count"><%= @like_count %></span>
+          <%= tag %>
         <% end %>
         <%# a div, not a p: a form isn't allowed inside a paragraph, and the browser would end the paragraph (and its styling) at it %>
         <div class="flex items-center gap-2 text-xs text-neutral-500">
@@ -27,9 +35,10 @@
           <%= button_to "Sign out", steam_logout_path, method: :delete, class: "underline hover:text-neutral-300 cursor-pointer", form: { class: "m-0" } %>
         </div>
       <% else %>
-        <span class="inline-flex flex-col items-center gap-1 p-1 text-neutral-500" title="Sign in through Steam to like">
+        <span class="group relative inline-flex items-center p-1 <%= likes.positive? ? "text-amber-300" : "text-neutral-500" %>" title="Sign in through Steam to like"
+              aria-label="<%= likes > 1 ? "#{likes} likes" : (likes == 1 ? "1 like" : "No likes yet") %>">
           <%= render "news/thumb", filled: false %>
-          <span class="text-xs tabular-nums" id="like-count"><%= @like_count %></span>
+          <%= tag %>
         </span>
         <%= link_to "Sign in through Steam to like or comment", steam_login_path(return_to: news_path(@news_post)),
               rel: "nofollow", class: "text-sm text-neutral-300 underline hover:text-neutral-100" %>
