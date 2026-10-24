@@ -13,3 +13,7 @@ AI-picked achievements to chase next, and the player's unlock history.
 Achievement rarity/points/difficulty are refreshed periodically via
 `bin/rails games:sync_achievements[<slug>]` / `games:assign_difficulty[<slug>]`
 (omit the arg to run every game), not computed per-request.
+
+## Search engines (SEO)
+
+Sitemap, `robots.txt`, canonical addresses and preview images are served by `SeoController` and the layouts. What each site needs, the checklists for a new site or a new page, and the weekly check that tests all of them live in the private `terraform-cloud` repo: `seo/README.md`.
