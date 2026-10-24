@@ -1,5 +1,5 @@
 # Turns the country names in an achievement's description into links to that country in the game's
-# tech library (EU4: https://eu4tech.jane.berlin/#FRA/overview, Vic3: https://vic3tech.jane.berlin/#FRA).
+# tech library (EU4: https://eu4tech.jane.berlin/#FRA/overview, Vic3: https://vic3tech.jane.berlin/#FRA, EU5: https://eu5tech.jane.berlin/#FRA).
 # The names and tags come from the library's own links.json, fetched when first needed and kept for a
 # few hours; if it can't be reached the text is simply shown without links. The file may also say how
 # a link is written (`route`, and `dated_route` for libraries with several starts); without that it
@@ -37,7 +37,10 @@ class CountryLinks
     "manifest_mexico" => %w[Texas],                          # a state
     "peccavi" => %w[Punjab],                                 # a state
     "grander_colombia" => %w[Colombia],                      # the name of a formable and a strategic region
-    "achievement_sorbia_is_serbia" => %w[Saxony]             # a state
+    "achievement_sorbia_is_serbia" => %w[Saxony],            # a state
+    # EU5 (read from its 75 texts)
+    "saladin_legacy" => %w[Egypt Yemen],                     # an area and a region
+    "there_can_be_only_one" => %w[Aachen]                    # a location
   }.freeze
 
   # Phrases where a country's name is part of something else (a journal entry title, a state), by

@@ -130,4 +130,17 @@ class CountryLinksTest < ActiveSupport::TestCase
     assert_equal [ "Oregon" ], CountryLinks.exclusions_for(Achievement.new(steam_api_name: "go_west_young_man"))
     assert_equal [ "Ryukyu Islands" ], CountryLinks.protected_phrases_for(Achievement.new(steam_api_name: "achievement_three_mountains"))
   end
+
+  test "EU5 links by #TAG too, and its place names are left out by the achievement's steam_api_name" do
+    eu5 = { "route" => "#%s", "names" => { "Mamluks" => [ "MAM" ], "Egypt" => [ "MAM" ], "Ayyubids" => [ "AYY" ] } }
+    achievement = Achievement.new(steam_api_name: "saladin_legacy")
+
+    with_source(->(_) { eu5 }) do
+      html = CountryLinks.linkify("Starting as Ayyubids, own Egypt.", game: "eu5", exclude: CountryLinks.exclusions_for(achievement))
+
+      assert_includes html, 'href="https://eu5tech.jane.berlin/#AYY"'
+      assert_includes html, "own Egypt."
+    end
+    assert_equal [], CountryLinks.exclusions_for(Achievement.new(steam_api_name: "doge_coins"))
+  end
 end
