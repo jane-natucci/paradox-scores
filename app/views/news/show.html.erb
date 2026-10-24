@@ -35,11 +35,14 @@
           <%= button_to "Sign out", steam_logout_path, method: :delete, class: "underline hover:text-neutral-300 cursor-pointer", form: { class: "m-0" } %>
         </div>
       <% else %>
-        <span class="group relative inline-flex items-center p-1 <%= likes.positive? ? "text-amber-300" : "text-neutral-500" %>" title="Sign in through Steam to like"
-              aria-label="<%= likes > 1 ? "#{likes} likes" : (likes == 1 ? "1 like" : "No likes yet") %>">
+        <%# Signed out the thumb can't like anything, but it still goes somewhere: to the Steam sign-in that does. %>
+        <%= link_to steam_login_path(return_to: news_path(@news_post)), rel: "nofollow",
+              class: "group relative inline-flex items-center p-1 #{likes.positive? ? 'text-amber-300' : 'text-neutral-500 hover:text-neutral-100'}",
+              title: "Sign in through Steam to like",
+              "aria-label": "Sign in through Steam to like" + (likes > 1 ? " (#{likes} likes)" : "") do %>
           <%= render "news/thumb", filled: false %>
           <%= tag %>
-        </span>
+        <% end %>
         <%= link_to "Sign in through Steam to like or comment", steam_login_path(return_to: news_path(@news_post)),
               rel: "nofollow", class: "text-sm text-neutral-300 underline hover:text-neutral-100" %>
       <% end %>

@@ -18,7 +18,7 @@ class NewsFeedbackTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_select "#like-count", 0 # one like: a gold outline, no "1"
-    assert_select "#feedback span.text-amber-300 svg"
+    assert_select "#feedback a.text-amber-300[href*='/steam/login'] svg" # the thumb leads to the sign-in
     assert_select "#feedback", text: /\d+ likes?/, count: 0
     assert_select "#feedback button", 0
     assert_select "#feedback a[href*='/steam/login']", text: /Sign in through Steam/
@@ -49,14 +49,14 @@ class NewsFeedbackTest < ActionDispatch::IntegrationTest
 
   test "no likes: a plain thumb and no number; two or more: the number in a tag above the thumb, and in its label" do
     page
-    assert_select "#feedback span.text-neutral-500 svg"
+    assert_select "#feedback a.text-neutral-500[href*='/steam/login'] svg"
     assert_select "#feedback .text-amber-300", 0
     assert_select "#like-count", 0
 
     @post.likes.create!(steam_id: "1")
     @post.likes.create!(steam_id: "2")
     page
-    assert_select "#feedback span.text-amber-300[aria-label=?]", "2 likes"
+    assert_select "#feedback a.text-amber-300[aria-label=?]", "Sign in through Steam to like (2 likes)"
     assert_select "#like-count", text: "2"
   end
 
