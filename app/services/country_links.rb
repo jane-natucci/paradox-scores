@@ -1,10 +1,12 @@
 # Turns the country names in an achievement's description into links to that country in the game's
-# tech library (EU4: https://eu4tech.jane.berlin/#FRA/overview). The names, tags and the start date each
-# country first exists at come from the library's own links.json, fetched when first needed and kept
-# for a few hours; if it can't be reached the text is simply shown without links.
+# tech library (EU4: https://eu4tech.jane.berlin/#FRA/overview, Vic3: https://vic3tech.jane.berlin/#FRA).
+# The names and tags come from the library's own links.json, fetched when first needed and kept for a
+# few hours; if it can't be reached the text is simply shown without links. The file may also say how
+# a link is written (`route`, and `dated_route` for libraries with several starts); without that it
+# is EU4's shape.
 #
-# The date matters: the page opens at the earliest start where the country exists, so "Start as USA
-# in 1776" lands on the USA of 1776, not an empty 1444.
+# The date matters where a library has several starts: the page opens at the earliest start where the
+# country exists, so "Start as USA in 1776" lands on the USA of 1776, not an empty 1444.
 class CountryLinks
   TTL = 6.hours
   RETRY_AFTER = 5.minutes
@@ -29,20 +31,33 @@ class CountryLinks
     "achievement_the_ostenders" => %w[Bengal],
     "achievement_baltic_crusader" => %w[Russia],
     "achievement_new_new_deli" => %w[Delhi],
-    "achievement_sun_never_sets_on_the_indian_empire" => %w[Ottawa]
+    "achievement_sun_never_sets_on_the_indian_empire" => %w[Ottawa],
+    # Vic3 (read from its 141 texts)
+    "go_west_young_man" => %w[Oregon],                       # a state
+    "manifest_mexico" => %w[Texas],                          # a state
+    "peccavi" => %w[Punjab],                                 # a state
+    "grander_colombia" => %w[Colombia],                      # the name of a formable and a strategic region
+    "achievement_sorbia_is_serbia" => %w[Saxony]             # a state
   }.freeze
 
-  Links = Struct.new(:base_url, :default_date, :names, :regexp, keyword_init: true)
+  # Phrases where a country's name is part of something else (a journal entry title, a state), by
+  # achievement: the name inside is left alone, anywhere else in the text it still links.
+  NOT_COUNTRY_PHRASES = {
+    "achievement_prussia_of_the_balkans" => [ "Prussia of the Balkans" ],
+    "achievement_three_mountains" => [ "Ryukyu Islands" ]
+  }.freeze
+
+  Links = Struct.new(:base_url, :default_date, :route, :dated_route, :names, :regexp, keyword_init: true)
 
   class << self
     # text: a plain string; returns it as safe HTML with country names linked. Anything but a game
     # with a tech library (or text with no country in it) comes back escaped and unchanged.
-    def linkify(text, game:, exclude: [])
+    def linkify(text, game:, exclude: [], protect: [])
       text = text.to_s
       links = links_for(game)
       return ERB::Util.html_escape(text) unless links
 
-      shielded = PROTECTED.flat_map { |phrase| text.enum_for(:scan, Regexp.new(Regexp.escape(phrase))).map { Regexp.last_match.begin(0)...Regexp.last_match.end(0) } }
+      shielded = (PROTECTED + protect).flat_map { |phrase| text.enum_for(:scan, Regexp.new(Regexp.escape(phrase))).map { Regexp.last_match.begin(0)...Regexp.last_match.end(0) } }
       pieces = []
       cursor = 0
       text.enum_for(:scan, links.regexp).map { Regexp.last_match }.each do |m|
@@ -59,6 +74,7 @@ class CountryLinks
     end
 
     def exclusions_for(achievement) = NOT_COUNTRIES.fetch(achievement&.steam_api_name.to_s, [])
+    def protected_phrases_for(achievement) = NOT_COUNTRY_PHRASES.fetch(achievement&.steam_api_name.to_s, [])
 
     # For tests and after the library's data changes.
     def reset! = (@cache = {})
@@ -72,7 +88,8 @@ class CountryLinks
     end
 
     def url_for(links, tag, date)
-      "#{links.base_url}#" + [ tag, "overview", (date unless date == links.default_date) ].compact.join("/")
+      path = date && date != links.default_date && links.dated_route ? format(links.dated_route, tag, date) : format(links.route, tag)
+      "#{links.base_url}#{path}"
     end
 
     def links_for(game)
@@ -99,7 +116,8 @@ class CountryLinks
 
       word = "\\p{L}\\p{N}"
       regexp = Regexp.new("(?<![#{word}])(?:#{names.keys.sort_by { |n| -n.size }.map { |n| Regexp.escape(n) }.join("|")})(?![#{word}])")
-      Links.new(base_url: base, default_date: data["default_date"], names: names, regexp: regexp)
+      Links.new(base_url: base, default_date: data["default_date"], names: names, regexp: regexp,
+                route: data["route"] || "#%s/overview", dated_route: data["dated_route"] || (data["route"] ? nil : "#%s/overview/%s"))
     rescue StandardError => e
       Rails.logger.warn("CountryLinks: couldn't read #{base}links.json: #{e.class}: #{e.message}")
       nil

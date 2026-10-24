@@ -36,7 +36,8 @@ module ApplicationHelper
   # as the `onerror:` option on an `image_tag` call.
   # An achievement's text with the countries it names linked to the game's tech library.
   def linked_description(achievement)
-    CountryLinks.linkify(achievement.description, game: achievement.game, exclude: CountryLinks.exclusions_for(achievement))
+    CountryLinks.linkify(achievement.description, game: achievement.game, exclude: CountryLinks.exclusions_for(achievement),
+      protect: CountryLinks.protected_phrases_for(achievement))
   end
 
   def achievement_icon_onerror

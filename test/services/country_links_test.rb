@@ -105,4 +105,29 @@ class CountryLinksTest < ActiveSupport::TestCase
     end
     assert_equal [ "https://eu4tech.jane.berlin/" ], asked
   end
+
+  test "a library that says how its links are written (Vic3: #TAG, one start) gets that shape" do
+    vic3 = { "route" => "#%s", "names" => { "France" => [ "FRA" ], "Prussia" => [ "PRU" ] } }
+    with_source(->(_) { vic3 }) do
+      html = CountryLinks.linkify("As France, beat Prussia.", game: "vic3")
+
+      assert_includes html, 'href="https://vic3tech.jane.berlin/#FRA"'
+      assert_includes html, 'href="https://vic3tech.jane.berlin/#PRU"'
+    end
+  end
+
+  test "a protected phrase keeps the country name inside it plain, and the name still links elsewhere" do
+    vic3 = { "route" => "#%s", "names" => { "Prussia" => [ "PRU" ] } }
+    with_source(->(_) { vic3 }) do
+      html = CountryLinks.linkify("Complete the Prussia of the Balkans entry and top Prussia.", game: "vic3", protect: [ "Prussia of the Balkans" ])
+
+      assert_equal 1, html.scan("<a ").size
+      assert_includes html, "Prussia of the Balkans entry and top <a "
+    end
+  end
+
+  test "the Vic3 exclusions and phrases are keyed by steam_api_name" do
+    assert_equal [ "Oregon" ], CountryLinks.exclusions_for(Achievement.new(steam_api_name: "go_west_young_man"))
+    assert_equal [ "Ryukyu Islands" ], CountryLinks.protected_phrases_for(Achievement.new(steam_api_name: "achievement_three_mountains"))
+  end
 end
