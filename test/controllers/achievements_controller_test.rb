@@ -112,8 +112,8 @@ class AchievementsControllerTest < ActionDispatch::IntegrationTest
     get achievement_path(achievement)
 
     assert_select "a[href*='/steam/login'][rel='nofollow']"
-    robots = Rails.public_path.join("robots.txt").read
-    %w[/steam/ /cockpit /report-bug].each { |path| assert_includes robots, "Disallow: #{path}" }
+    get "/robots.txt"
+    %w[/steam/ /cockpit /report-bug].each { |path| assert_includes response.body, "Disallow: #{path}" }
   end
   test "GET show links the countries an EU4 achievement names to their page in the EU4 tech library" do
     achievement = Achievement.create!(game: "eu4", steam_api_name: "achievement_liberty_or_death", name: "Liberty or Death",

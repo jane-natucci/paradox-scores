@@ -2,6 +2,7 @@
 <% content_for :title, "#{@result.display_name} scored #{@result.score} (#{@result.tier_name}) — #{brand_name} Strength Score" %>
 <% content_for :description, "#{@result.display_name}'s #{brand_name} strength score: #{@result.score} (#{@result.tier_name} tier), from #{@result.unlocked_count} of #{@result.total_achievements_count} #{game_name} achievements unlocked." %>
 <% content_for :url, result_url(@result) %>
+<% content_for :robots, "noindex, follow" %>
 
 <%= render "shared/header" %>
 

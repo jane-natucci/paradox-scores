@@ -19,6 +19,8 @@ Rails.application.routes.draw do
   mount Sidekiq::Web => "/sidekiq"
 
   root "home#index"
+  get "robots.txt", to: "seo#robots", format: false
+  get "sitemap.xml", to: "seo#sitemap", format: false
   post "login", to: "sessions#create"
   delete "logout", to: "sessions#destroy"
   get "results", to: "results#index", as: :results
