@@ -38,43 +38,33 @@ class ResultsController < ApplicationController
     @has_new_achievements_since_result = @result_owner && @result_owner.achievements.count != @result.unlocked_count
   end
 
-  # Both this and #recalculate need a verified Steam sign-in (see
-  # ApplicationController#verified_owns_result?), not just a pasted profile URL.
-  #
   # Explicit "suggest something harder" action -- only ever runs when
   # requested (see SuggestHarderAchievement), never automatically
   # alongside the normal recommendations. Restricted to the result's own
-  # owner -- results are public/shareable, so without this check any
-  # visitor opening someone else's link could trigger AI calls and mutate
-  # their result. Uses current_user (not a fresh User.find_by(steam_id:)
-  # lookup) since current_user_owns_result? already proved they're the
-  # same record.
+  # owner (see #owner_or_redirect) -- results are public/shareable, so without
+  # this check any visitor opening someone else's link could trigger AI calls and
+  # mutate their result.
   def harder
     result = Result.find(params[:id])
-    return unless require_verified_owner!(result)
+    owner = owner_or_redirect(result, "Look up your Steam profile first.") or return
 
-    if verified_user
-      outcome = SuggestHarderAchievement.call(verified_user, client_ip: client_ip)
-      result.populate_harder!(outcome[:ids], outcome[:why])
-    end
+    outcome = SuggestHarderAchievement.call(owner, client_ip: client_ip)
+    result.populate_harder!(outcome[:ids], outcome[:why])
 
     redirect_to result_path(result)
   end
 
   # Re-syncs achievements from Steam and recomputes recommendations for
   # this result's steam_id, then redirects to a fresh, shareable snapshot.
-  # Restricted to the result's own owner, same as #harder -- results are
-  # public/shareable, so without this check any visitor opening someone
-  # else's link could force a re-sync and a new Result on their behalf.
+  # Restricted to the result's own owner, same as #harder.
   def recalculate
     result = Result.find(params[:id])
-    return unless require_verified_owner!(result)
-    return redirect_to(result_path(result)) unless verified_user
+    owner = owner_or_redirect(result, "Look up your Steam profile first to recalculate.") or return
 
-    with_steam_retry { SyncUserSteamAchievements.call(verified_user) }
-    RecommendNextAchievements.call(verified_user, client_ip: client_ip)
+    with_steam_retry { SyncUserSteamAchievements.call(owner) }
+    RecommendNextAchievements.call(owner, client_ip: client_ip)
 
-    redirect_to result_path(Result.snapshot_or_reuse(verified_user))
+    redirect_to result_path(Result.snapshot_or_reuse(owner))
   rescue Steam::SteamError
     # See SessionsController#create's identical rescue -- same cause
     # (the profile's "Game details" privacy setting isn't Public).
@@ -84,5 +74,29 @@ class ResultsController < ApplicationController
   rescue StandardError => error
     Sentry.capture_exception(error)
     redirect_to result_path(result), alert: "Could not refresh that profile right now."
+  end
+
+  private
+
+  # Recalculating and asking for something harder are open to whoever looked this profile up in this
+  # browser or signed in through Steam as it (current_user_owns_result?), not to Steam sign-ins alone:
+  # asking people to sign in again just to refresh a score put too many of them off. That adds no power --
+  # looking a profile up already runs the same sync and recommendations, with the same rate limits -- and a
+  # result opened from somebody else's link still can't be acted on by a visitor who hasn't looked that
+  # profile up.
+  #
+  # The player the result belongs to, or nil after a redirect has been issued (to the front page for a
+  # visitor who has looked nothing up; back to the result for somebody else or a player who no longer exists).
+  def owner_or_redirect(result, sign_in_message)
+    unless current_user_owns_result?(result)
+      if current_user || verified_steam?
+        redirect_to result_path(result), alert: "Only the player this result belongs to can do that.", status: :see_other
+      else
+        redirect_to root_path, alert: sign_in_message, status: :see_other
+      end
+      return nil
+    end
+
+    User.find_by(game: result.game, steam_id: result.steam_id) || (redirect_to(result_path(result)) && nil)
   end
 end

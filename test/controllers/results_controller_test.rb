@@ -1,8 +1,8 @@
 require "test_helper"
 
 class ResultsControllerTest < ActionDispatch::IntegrationTest
-  # Acting on a result (recalculate, suggest something harder) needs Steam's own
-  # sign-in, not just a pasted profile URL (which only claims who you are).
+  # Acting on a result (recalculate, suggest something harder) is open to whoever looked the profile up here
+  # (log_in_as) or signed in through Steam as it (sign_in_as).
   def sign_in_as(steam_id, display_name:)
     sign_in_through_steam(steam_id: steam_id, name: display_name)
   end
@@ -269,7 +269,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_empty result.reload.harder_snapshot
   end
 
-  test "POST harder sends a signed-out visitor to Steam's sign-in and changes nothing" do
+  test "POST harder sends a visitor who has looked nothing up to the front page and changes nothing" do
     owner = User.create!(game: "vic3", steam_id: "76500000000000045", display_name: "Owner2", score: 0,
                           recommended_achievement_ids: [], recommendations_source_hash: "x")
     Achievement.create!(game: "vic3", steam_api_name: "ACH_HARDER_2", name: "Harder Two", description: "d",
@@ -278,7 +278,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
 
     post harder_result_path(result)
 
-    assert_redirected_to steam_login_path(return_to: result_path(result))
+    assert_redirected_to root_path
     assert_empty result.reload.harder_snapshot
     assert_nil result.reload.harder_reason
   end
@@ -390,7 +390,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 19, user.score
   end
 
-  test "POST recalculate sends a signed-out visitor to Steam's sign-in and changes nothing" do
+  test "POST recalculate sends a visitor who has looked nothing up to the front page and changes nothing" do
     steam_id = "76500000000000049"
     user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Anyone", score: 0,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
@@ -398,8 +398,23 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
 
     post recalculate_result_path(result)
 
-    assert_redirected_to steam_login_path(return_to: result_path(result))
+    assert_redirected_to root_path
+    assert_match(/Look up your Steam profile/, flash[:alert])
     assert_equal 1, Result.count
+  end
+
+  test "POST recalculate is refused for somebody who only looked up a different profile" do
+    owner = User.create!(game: "vic3", steam_id: "76500000000000120", display_name: "Owner5", score: 0,
+                          recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(owner)
+    log_in_as("76500000000000121", display_name: "Other5")
+    count_before = Result.count
+
+    post recalculate_result_path(result)
+
+    assert_redirected_to result_path(result)
+    assert_match(/Only the player/, flash[:alert])
+    assert_equal count_before, Result.count
   end
 
   test "POST recalculate is a no-op when a different logged-in user tries to trigger it" do
@@ -445,21 +460,43 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_equal count_before, Result.count
   end
 
-  test "a pasted profile URL alone isn't enough to recalculate or ask for something harder" do
+  test "a pasted profile URL is enough to recalculate and to ask for something harder" do
     steam_id = "76500000000000110"
     user = User.create!(game: "vic3", steam_id: steam_id, display_name: "ClaimOnly", score: 0,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
     result = Result.snapshot(user)
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_CLAIM", name: "Claim", description: "d",
+      global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
+    Achievement.create!(game: "vic3", steam_api_name: "ACH_CLAIM_HARDER", name: "Claim Harder", description: "d",
+      global_percent: 3, points: 60, rarity_tier: "red", difficulty_points: 39, difficulty_tier: "medium", synced_at: Time.current)
     log_in_as(steam_id, display_name: "ClaimOnly")
+
+    stub_module_method(Steam::UserStats, :player_achievements,
+      { "achievements" => [ { "apiname" => "ACH_CLAIM", "achieved" => 1, "unlocktime" => Time.current.to_i } ] }) do
+      post recalculate_result_path(result)
+    end
+    fresh = Result.last
+    assert_redirected_to result_path(fresh)
+    assert_not_equal result.id, fresh.id
+    assert_equal 19, user.reload.score
+
+    post harder_result_path(fresh)
+    assert_redirected_to result_path(fresh)
+    assert_not_nil fresh.reload.harder_reason # it ran: either a suggestion or "nothing harder left"
+  end
+
+  test "POST harder and recalculate are refused for somebody who only looked up a different profile" do
+    owner = User.create!(game: "vic3", steam_id: "76500000000000130", display_name: "Owner6", score: 0,
+                          recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(owner)
+    log_in_as("76500000000000131", display_name: "Other6")
     count_before = Result.count
 
-    get result_path(result)
-    assert_match "Suggest something harder", response.body # the buttons still show, to prompt the sign-in
-
-    post recalculate_result_path(result)
-    assert_redirected_to steam_login_path(return_to: result_path(result))
     post harder_result_path(result)
-    assert_redirected_to steam_login_path(return_to: result_path(result))
+    assert_redirected_to result_path(result)
+    post recalculate_result_path(result)
+    assert_redirected_to result_path(result)
+
     assert_equal count_before, Result.count
     assert_empty result.reload.harder_snapshot
   end
