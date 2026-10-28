@@ -225,4 +225,42 @@ class CockpitTest < ActionDispatch::IntegrationTest
 
     assert_select "header a[href=?]", cockpit_path, text: "Cockpit"
   end
+
+  test "hovering over a gated link (a prefetch) leaves no message behind for the next page" do
+    [ cockpit_path, new_bug_report_path ].each do |path|
+      get path, headers: { "X-Sec-Purpose" => "prefetch" } # what Turbo sends when the pointer is over a link
+      assert_response :no_content
+      assert_nil flash[:alert]
+    end
+
+    get news_index_path
+    assert_no_match(/Sign in through Steam to/, response.body)
+  end
+
+  test "the browser's own prefetch is declined the same way" do
+    get cockpit_path, headers: { "Sec-Purpose" => "prefetch;prerender" }
+
+    assert_response :no_content
+    assert_nil flash[:alert]
+  end
+
+  test "a real click on the cockpit link, signed out, still sends the visitor to Steam with the message" do
+    get cockpit_path
+
+    assert_redirected_to steam_login_path(return_to: cockpit_path)
+    assert_equal "Sign in through Steam to open your cockpit.", flash[:alert]
+  end
+
+  test "prefetching the Steam sign-in link doesn't touch the session or go to Steam" do
+    get steam_login_path(return_to: cockpit_path), headers: { "X-Sec-Purpose" => "prefetch" }
+
+    assert_response :no_content
+    assert_nil session[:steam_return_to]
+  end
+
+  test "the header's Cockpit link asks Turbo not to prefetch it" do
+    get root_path
+
+    assert_select %(a[href="#{cockpit_path}"][data-turbo-prefetch="false"])
+  end
 end

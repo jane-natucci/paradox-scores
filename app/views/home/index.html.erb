@@ -14,7 +14,7 @@
     &middot;
     <%= link_to "Leaderboard", leaderboard_path, class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
     &middot;
-    <%= link_to "Report a bug", new_bug_report_path, class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
+    <%= link_to "Report a bug", new_bug_report_path, data: { turbo_prefetch: false }, class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
   </div>
 <% else %>
   <%= render "login_form" %>

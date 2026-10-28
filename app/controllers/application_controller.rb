@@ -52,8 +52,17 @@ class ApplicationController < ActionController::Base
     require_steam_sign_in!(back, "Sign in through Steam to like or comment.")
   end
 
+  # Turbo fetches a link's page when the pointer hovers over it, and browsers may do the same, before
+  # anybody has clicked. Those requests say so.
+  def prefetch_request?
+    request.headers["X-Sec-Purpose"].to_s == "prefetch" || request.headers["Sec-Purpose"].to_s.start_with?("prefetch")
+  end
+
   def require_steam_sign_in!(back, message)
     return if verified_steam?
+    # A visitor who only hovered must not be sent away with "Sign in through Steam to ..." waiting on the
+    # next page they open (the message is kept in the session): decline the prefetch, say nothing.
+    return head(:no_content) if prefetch_request?
 
     redirect_to steam_login_path(return_to: back), alert: message, status: :see_other
   end

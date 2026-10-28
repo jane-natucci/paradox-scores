@@ -4,6 +4,8 @@
 # cookie, only the Steam id, game and time of each sign-in are logged (SteamLogin).
 class SteamLoginsController < ApplicationController
   def new
+    return head(:no_content) if prefetch_request? # hovering over a sign-in link must not change the session
+
     session[:steam_return_to] = safe_local_path(params[:return_to])
     redirect_to SteamOpenid.authorize_url(return_to: callback_url, realm: realm), allow_other_host: true
   end
