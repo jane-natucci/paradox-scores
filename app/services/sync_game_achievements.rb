@@ -63,10 +63,10 @@ class SyncGameAchievements
     now = Time.current
 
     schema_achievements.each do |entry|
-      next unless percentages.key?(entry["name"])
-
-      percent = percentages[entry["name"]]["percent"].to_f
       achievement = Achievement.find_or_initialize_by(game: game[:slug], steam_api_name: entry["name"])
+      # Steam takes days to publish percentages for a new DLC's achievements. Don't wait for them: such an
+      # achievement counts as 0% (the rarest tier) until it has one, and a row keeps the last value it got.
+      percent = percentages[entry["name"]]&.fetch("percent")&.to_f || achievement.global_percent.to_f
       achievement.name = entry["displayName"]
       achievement.description = entry["description"]
       achievement.icon_url = normalize_icon_url(entry["icon"])

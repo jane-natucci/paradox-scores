@@ -46,7 +46,7 @@ class SyncGameAchievementsTest < ActiveSupport::TestCase
     assert_equal 2, Achievement.where(game: "vic3").count
   end
 
-  test "skips schema achievements with no matching global percentage" do
+  test "adds schema achievements Steam has no global percentage for yet, at 0%" do
     schema_with_extra = {
       "availableGameStats" => {
         "achievements" => SCHEMA["availableGameStats"]["achievements"] + [
@@ -57,7 +57,17 @@ class SyncGameAchievementsTest < ActiveSupport::TestCase
 
     sync_with(schema: schema_with_extra, percentages: PERCENTAGES) { SyncGameAchievements.call(VIC3) }
 
-    assert_nil Achievement.find_by(game: "vic3", steam_api_name: "ACH_UNKNOWN")
+    achievement = Achievement.find_by!(game: "vic3", steam_api_name: "ACH_UNKNOWN")
+    assert_equal 0, achievement.global_percent
+    assert_equal Achievement.rarity_tier_for(0), achievement.rarity_tier
+    assert_operator achievement.points, :>=, 1
+  end
+
+  test "an achievement missing from Steam's percentages keeps the last one it had" do
+    sync_with(schema: SCHEMA, percentages: PERCENTAGES) { SyncGameAchievements.call(VIC3) }
+    sync_with(schema: SCHEMA, percentages: PERCENTAGES.first(1)) { SyncGameAchievements.call(VIC3) }
+
+    assert_equal 0.5, Achievement.find_by!(game: "vic3", steam_api_name: "ACH_RARE").global_percent
   end
 
   test "recomputing points for one game doesn't touch another game's achievements" do
