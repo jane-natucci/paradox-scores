@@ -102,7 +102,7 @@ class SyncGameAchievementsTest < ActiveSupport::TestCase
     assert_equal "https://shared.akamai.steamstatic.com/community_assets/images/apps/3450310/def456.jpg", common.icon_gray_url
   end
 
-  test "leaves the dead CDN domain untouched for a game other than eu5" do
+  test "leaves the dead CDN domain untouched for a game not confirmed broken" do
     schema_with_dead_cdn = {
       "availableGameStats" => {
         "achievements" => [
@@ -114,9 +114,9 @@ class SyncGameAchievementsTest < ActiveSupport::TestCase
     }
     percentages = [ { "name" => "ACH_COMMON", "percent" => "60.0" } ]
 
-    sync_with(schema: schema_with_dead_cdn, percentages: percentages) { SyncGameAchievements.call(VIC3) }
+    sync_with(schema: schema_with_dead_cdn, percentages: percentages) { SyncGameAchievements.call(Game.find_by_slug!("ck3")) }
 
-    common = Achievement.find_by(game: "vic3", steam_api_name: "ACH_COMMON")
+    common = Achievement.find_by(game: "ck3", steam_api_name: "ACH_COMMON")
     assert_equal "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/529340/abc123.jpg", common.icon_url
   end
 end

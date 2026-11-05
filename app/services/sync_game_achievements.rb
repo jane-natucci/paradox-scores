@@ -15,8 +15,9 @@ class SyncGameAchievements
   # nothing to lose. A 40-sample spot check found zero cases of the new
   # domain breaking an already-working icon. Add more slugs here only
   # once they're confirmed broken the same way -- don't rewrite a game
-  # whose icons already work.
-  ICON_CDN_REWRITE_SLUGS = %w[eu5].freeze
+  # whose icons already work. Victoria 3 joined when the 11 achievements of
+  # its update 1.15 404ed there; all 152 of its icons resolve on the new one.
+  ICON_CDN_REWRITE_SLUGS = %w[eu5 vic3].freeze
   DEAD_ICON_CDN_PREFIX = "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/"
   LIVE_ICON_CDN_PREFIX = "https://shared.akamai.steamstatic.com/community_assets/images/apps/"
 
