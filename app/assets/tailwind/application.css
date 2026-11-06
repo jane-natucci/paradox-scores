@@ -37,4 +37,4 @@
 .news-body img { max-width: 100%; border-radius: 0.5rem; }
 .news-body code { background: var(--color-neutral-800); border-radius: 0.25rem; padding: 0.1rem 0.3rem; font-size: 0.9em; }
 .news-body table { border-collapse: collapse; }
-.news-body th, .news-body td { border: 1px solid var(--color-neutral-800); padding: 0.3rem 0.6rem; text-align: left; vertical-align: top; }
+.news-body th, .news-body td { padding: 0.3rem 0.6rem; text-align: left; vertical-align: middle; }
