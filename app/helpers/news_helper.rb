@@ -8,7 +8,32 @@ module NewsHelper
     autolink: true, fenced_code_blocks: true, strikethrough: true, tables: true, no_intra_emphasis: true
   )
 
+  # How much of a post the news list shows before offering "Continue reading".
+  PREVIEW_CHARS = 280
+
   def render_news_body(body)
     sanitize(MARKDOWN.render(body.to_s))
+  end
+
+  # A post for the news list: rendered like the post itself, but with links as
+  # plain text and no images, and only whole paragraphs/lists up to roughly
+  # +limit+ characters. Returns [html, truncated].
+  def news_preview(body, limit: PREVIEW_CHARS)
+    fragment = Nokogiri::HTML5.fragment(render_news_body(body))
+    fragment.css("img").each(&:remove)
+    fragment.css("a").each { |link| link.replace(link.children) }
+    blocks = fragment.children.reject { |node| node.text.strip.empty? }
+
+    kept = []
+    length = 0
+    blocks.each do |block|
+      break if length >= limit
+
+      kept << block
+      length += block.text.length
+    end
+
+    # The html came out of sanitize above, so it's safe to hand back as is.
+    [ kept.map(&:to_html).join("\n").html_safe, kept.size < blocks.size ]
   end
 end

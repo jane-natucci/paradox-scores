@@ -26,7 +26,7 @@
 
 /* News post bodies: rendered markdown (NewsHelper#render_news_body), so
    plain elements -- Tailwind's reset leaves them unstyled. */
-.news-body { color: var(--color-neutral-300); line-height: 1.65; }
+.news-body { color: var(--color-neutral-300); line-height: 1.65; overflow-wrap: anywhere; }
 .news-body > * + * { margin-top: 0.9rem; }
 .news-body a { color: var(--color-neutral-100); text-decoration: underline; text-decoration-color: var(--color-neutral-600); }
 .news-body a:hover { color: #fff; }

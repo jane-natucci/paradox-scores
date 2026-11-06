@@ -20,6 +20,28 @@ class NewsControllerTest < ActionDispatch::IntegrationTest
     assert_match "What's new with Victoria 3 Strength Score and its sibling apps.", response.body
   end
 
+  test "the list shows posts rendered, with links as plain text, no images and no markdown source" do
+    post = NewsPost.create!(title: "Long one", published_at: 1.minute.ago, body: <<~MD)
+      <img src="https://example.com/banner.png" alt="">
+
+      A **bold** start with [a link](https://example.com/page) in it.
+
+      #{"Second paragraph. " * 20}
+
+      Third paragraph, past the limit.
+    MD
+
+    get news_index_path
+
+    assert_select "article .news-body strong", text: "bold"
+    assert_select "article .news-body a", 0
+    assert_select "article .news-body img", 0
+    assert_no_match "https://example.com/page", response.body
+    assert_no_match "Third paragraph", response.body
+    assert_select "article a[href='#{news_path(post)}']", text: "Continue reading"
+    assert_select "article a[href='#{news_path(@newer)}']", text: "Continue reading", count: 0
+  end
+
   test "shows a post's markdown rendered, and 404s for a draft" do
     get news_path(@newer)
     assert_response :success

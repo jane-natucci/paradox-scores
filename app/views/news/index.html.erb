@@ -14,7 +14,11 @@
             <%= link_to post.title, news_path(post), class: "text-neutral-100 hover:text-white hover:underline" %>
           </h3>
           <p class="text-xs font-semibold tracking-wide text-neutral-500 uppercase mt-1"><%= post.published_at.strftime("%B %-d, %Y") %></p>
-          <p class="text-neutral-400 text-sm mt-3"><%= truncate(strip_tags(post.body), length: 280, separator: " ") %></p>
+          <% preview, truncated = news_preview(post.body) %>
+          <div class="news-body text-sm mt-3"><%= preview %></div>
+          <% if truncated %>
+            <p class="text-sm mt-3"><%= link_to "Continue reading", news_path(post), class: "text-neutral-400 underline hover:text-neutral-100" %></p>
+          <% end %>
         </article>
       <% end %>
     </div>
