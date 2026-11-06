@@ -28,8 +28,8 @@
    plain elements -- Tailwind's reset leaves them unstyled. */
 .news-body { color: var(--color-neutral-300); line-height: 1.65; overflow-wrap: anywhere; }
 .news-body > * + * { margin-top: 0.9rem; }
-.news-body a { color: var(--color-neutral-100); text-decoration: underline; text-decoration-color: var(--color-neutral-600); }
-.news-body a:hover { color: #fff; }
+.news-body a { color: #c9975b; text-decoration: underline; text-decoration-color: #7a5a35; }
+.news-body a:hover { color: #e3b880; }
 .news-body ul { list-style: disc; padding-left: 1.4rem; }
 .news-body ol { list-style: decimal; padding-left: 1.4rem; }
 .news-body li + li { margin-top: 0.35rem; }
