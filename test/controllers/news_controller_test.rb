@@ -42,6 +42,15 @@ class NewsControllerTest < ActionDispatch::IntegrationTest
     assert_select "article a[href='#{news_path(@newer)}']", text: "Continue reading", count: 0
   end
 
+  test "a post keeps its markdown tables, and scripts still go" do
+    post = NewsPost.create!(title: "Table", published_at: 1.minute.ago, body: "| a | b |\n| --- | --- |\n| 1 | 2 |\n\n<script>alert(1)</script>")
+
+    get news_path(post)
+
+    assert_select ".news-body table td", text: "2"
+    assert_select ".news-body script", 0
+  end
+
   test "shows a post's markdown rendered, and 404s for a draft" do
     get news_path(@newer)
     assert_response :success

@@ -11,8 +11,12 @@ module NewsHelper
   # How much of a post the news list shows before offering "Continue reading".
   PREVIEW_CHARS = 280
 
+  # Rails' sanitizer drops table tags by default, which would leave a markdown
+  # table as run-together text.
+  ALLOWED_TAGS = (Rails::HTML5::SafeListSanitizer.allowed_tags.to_a + %w[table thead tbody tr th td]).freeze
+
   def render_news_body(body)
-    sanitize(MARKDOWN.render(body.to_s))
+    sanitize(MARKDOWN.render(body.to_s), tags: ALLOWED_TAGS)
   end
 
   # A post for the news list: rendered like the post itself, but with links as
