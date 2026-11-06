@@ -38,3 +38,4 @@
 .news-body code { background: var(--color-neutral-800); border-radius: 0.25rem; padding: 0.1rem 0.3rem; font-size: 0.9em; }
 .news-body table { border-collapse: collapse; }
 .news-body th, .news-body td { padding: 0.3rem 0.6rem; text-align: left; vertical-align: middle; }
+.news-body th { color: var(--color-neutral-100); font-size: 1.2rem; font-weight: 600; padding-top: 1.4rem; padding-bottom: 0.7rem; }
