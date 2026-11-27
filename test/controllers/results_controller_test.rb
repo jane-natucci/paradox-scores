@@ -47,7 +47,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_nil session[:user_id]
     assert_match "3130", response.body
     assert_match "Public Viewer", response.body
-    assert_select "header a[href=?]", root_path, text: "Victoria 3 Strength Score"
+    assert_select "header a[href=?]", root_path, text: "Victoria 3 Achievement Score"
   end
 
   test "404s for an unknown result id" do

@@ -4,12 +4,15 @@
 class Game
   # A game with a favicon uses its own badge (app/assets/images/favicons/<name>.svg, the tech
   # library's icon copied from that site's repo) as its tab icon; the others keep the shared /icon.svg.
+  # A game with score_name calls its score that ("Victoria 3 Achievement Score");
+  # the others say "Strength Score" (see ApplicationHelper#score_name).
   # A game with tech_url/tech_name has a "tech library" (a reference site read from the
   # game files, for players chasing achievements); its sites show a cog button to it.
   ALL = [
     { slug: "vic3", steam_app_id: 529_340, name: "Victoria 3",
       wiki_achievements_url: "https://vic3.paradoxwikis.com/Achievements",
-      tech_name: "Vic3 Tech Tree", tech_url: "https://vic3tech.jane.berlin/", favicon: "vic3" },
+      tech_name: "Vic3 Tech Tree", tech_url: "https://vic3tech.jane.berlin/", favicon: "vic3",
+      score_name: "Achievement Score" },
     { slug: "hoi4", steam_app_id: 394_360, name: "Hearts of Iron IV",
       wiki_achievements_url: "https://hoi4.paradoxwikis.com/Achievements", favicon: "hoi4" },
     { slug: "ck3", steam_app_id: 1_158_310, name: "Crusader Kings III",

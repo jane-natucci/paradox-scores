@@ -17,7 +17,7 @@ class NewsControllerTest < ActionDispatch::IntegrationTest
     assert_match "September 29, 2026", response.body
     assert_match "September 6, 2026", response.body
     assert_no_match "Not out yet", response.body
-    assert_match "What's new with Victoria 3 Strength Score and its sibling apps.", response.body
+    assert_match "What's new with Victoria 3 Achievement Score and its sibling apps.", response.body
   end
 
   test "the list shows posts rendered, with links as plain text, no images and no markdown source" do

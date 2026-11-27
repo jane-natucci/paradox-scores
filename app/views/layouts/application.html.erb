@@ -2,19 +2,19 @@
 <html>
   <head>
     <% game_name = current_game[:name] %>
-    <% page_title = content_for(:title) || "#{brand_name} Strength Score — Calculate Your #{game_name} Rank" %>
-    <% page_description = content_for(:description) || "Calculate your #{game_name} rank: a strength score built from how hard each of your #{game_name} Steam achievements actually is, per the wiki's own difficulty ratings, plus the best achievements to boost it next." %>
+    <% page_title = content_for(:title) || "#{site_name} — Calculate Your #{game_name} Rank" %>
+    <% page_description = content_for(:description) || "Calculate your #{game_name} rank: #{a_score_name} built from how hard each of your #{game_name} Steam achievements actually is, per the wiki's own difficulty ratings, plus the best achievements to boost it next." %>
     <% page_url = content_for(:url) || "https://#{current_game[:slug]}.jane.berlin#{request.path unless request.path == "/"}" %>
     <% page_image = content_for(:image) %>
 
     <title><%= page_title %></title>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="application-name" content="<%= brand_name %> Strength Score">
+    <meta name="application-name" content="<%= site_name %>">
     <meta name="mobile-web-app-capable" content="yes">
 
     <meta name="description" content="<%= page_description %>">
-    <meta name="keywords" content="<%= game_name %> rank, <%= game_name %> achievements, <%= game_name %> strength score, <%= game_name %> achievement difficulty, Steam achievement calculator">
+    <meta name="keywords" content="<%= game_name %> rank, <%= game_name %> achievements, <%= game_name %> <%= score_name.downcase %>, <%= game_name %> achievement difficulty, Steam achievement calculator">
     <meta name="robots" content="<%= content_for(:robots) || "index, follow" %>">
     <link rel="canonical" href="<%= page_url %>">
 
@@ -22,7 +22,7 @@
     <meta property="og:description" content="<%= page_description %>">
     <meta property="og:type" content="website">
     <meta property="og:url" content="<%= page_url %>">
-    <meta property="og:site_name" content="<%= brand_name %> Strength Score">
+    <meta property="og:site_name" content="<%= site_name %>">
     <meta property="og:image" content="<%= page_image || "https://#{current_game[:slug]}.jane.berlin/icon.png" %>">
     <% unless page_image %>
     <meta property="og:image:width" content="512">
@@ -38,10 +38,10 @@
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
-        "name": "<%= brand_name %> Strength Score",
+        "name": "<%= site_name %>",
         "url": "<%= "https://#{current_game[:slug]}.jane.berlin" %>",
         "image": "<%= "https://#{current_game[:slug]}.jane.berlin/icon.png" %>",
-        "description": "Calculate your <%= game_name %> rank: a strength score built from how hard each of your <%= game_name %> Steam achievements actually is.",
+        "description": "Calculate your <%= game_name %> rank: <%= a_score_name %> built from how hard each of your <%= game_name %> Steam achievements actually is.",
         "applicationCategory": "GameApplication",
         "operatingSystem": "Any",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }

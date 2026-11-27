@@ -1,6 +1,6 @@
 <% game_name = current_game[:name] %>
-<% content_for :title, "#{@result.display_name} scored #{@result.score} (#{@result.tier_name}) — #{brand_name} Strength Score" %>
-<% content_for :description, "#{@result.display_name}'s #{brand_name} strength score: #{@result.score} (#{@result.tier_name} tier), from #{@result.unlocked_count} of #{@result.total_achievements_count} #{game_name} achievements unlocked." %>
+<% content_for :title, "#{@result.display_name} scored #{@result.score} (#{@result.tier_name}) — #{site_name}" %>
+<% content_for :description, "#{@result.display_name}'s #{brand_name} #{score_name.downcase}: #{@result.score} (#{@result.tier_name} tier), from #{@result.unlocked_count} of #{@result.total_achievements_count} #{game_name} achievements unlocked." %>
 <% content_for :url, result_url(@result) %>
 <% content_for :robots, "noindex, follow" %>
 
@@ -76,7 +76,7 @@
 <%= render "home/history", history: @result.unlocked_achievements %>
 
 <div class="text-center mt-16 pt-8 border-t border-neutral-800">
-  <%= link_to "Calculate your own #{brand_name} Strength Score", root_path,
+  <%= link_to "Calculate your own #{site_name}", root_path,
         class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
   <% if current_user %>
     &middot;

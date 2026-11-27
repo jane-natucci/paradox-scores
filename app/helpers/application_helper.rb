@@ -121,6 +121,23 @@ module ApplicationHelper
     current_game[:short_name] || current_game[:name]
   end
 
+  # What the score is called on this game's site: "Strength Score" unless the
+  # game names it otherwise (Victoria 3: "Achievement Score").
+  def score_name
+    current_game[:score_name] || "Strength Score"
+  end
+
+  # For running text: "a strength score", "an achievement score".
+  def a_score_name
+    name = score_name.downcase
+    "#{name.match?(/\A[aeiou]/) ? "an" : "a"} #{name}"
+  end
+
+  # The site's own name, e.g. "EU4 Strength Score", "Victoria 3 Achievement Score".
+  def site_name
+    "#{brand_name} #{score_name}"
+  end
+
   def wiki_difficulty_url(item)
     return unless item.difficulty_tier
 
@@ -163,7 +180,7 @@ module ApplicationHelper
       steam_id: (current_user || verified_user)&.steam_id || verified_steam["id"],
       steam_app_id: current_game[:steam_app_id],
       achievements: achievements.map(&:steam_api_name),
-      title: "My #{current_game[:name]} Strength Score next steps",
+      title: "My #{current_game[:name]} #{score_name} next steps",
       description: description
     }
     "#{ACHIEVEMENTS_APP_BASE_URL}/login/steam_id?#{params.to_query}"
