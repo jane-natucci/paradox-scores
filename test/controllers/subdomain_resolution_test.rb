@@ -17,23 +17,19 @@ class SubdomainResolutionTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
-    assert_select "h1", text: "Hearts of Iron IV Strength Score"
+    assert_select "h1", text: "Hearts of Iron IV Achievement Score"
   end
 
-  test "Victoria 3 calls it an Achievement Score everywhere, the others keep Strength Score" do
-    host! "vic3.example.com"
-    get root_path
+  test "every game calls it an Achievement Score, EU4 included" do
+    { "vic3" => "Victoria 3", "eu4" => "EU4", "hoi4" => "Hearts of Iron IV" }.each do |slug, brand|
+      host! "#{slug}.example.com"
+      get root_path
 
-    assert_select "title", text: /\AVictoria 3 Achievement Score/
-    assert_select "meta[property='og:site_name'][content=?]", "Victoria 3 Achievement Score"
-    assert_match "an achievement score built from", response.body
-    assert_no_match(/strength score/i, response.body)
-
-    host! "hoi4.example.com"
-    get root_path
-
-    assert_select "meta[property='og:site_name'][content=?]", "Hearts of Iron IV Strength Score"
-    assert_match "a strength score built from", response.body
+      assert_select "title", text: /\A#{brand} Achievement Score/
+      assert_select "meta[property='og:site_name'][content=?]", "#{brand} Achievement Score"
+      assert_match "an achievement score built from", response.body
+      assert_no_match(/strength score/i, response.body)
+    end
   end
 
   test "an unrecognized subdomain 404s rather than silently rendering a default game" do
@@ -53,7 +49,7 @@ class SubdomainResolutionTest < ActionDispatch::IntegrationTest
     get root_path
 
     assert_response :success
-    assert_select "h1", text: "Crusader Kings II Strength Score"
+    assert_select "h1", text: "Crusader Kings II Achievement Score"
   ensure
     ENV.delete("DEV_DEFAULT_GAME")
   end

@@ -121,19 +121,13 @@ module ApplicationHelper
     current_game[:short_name] || current_game[:name]
   end
 
-  # What the score is called on this game's site: "Strength Score" unless the
-  # game names it otherwise (Victoria 3: "Achievement Score").
+  # What the score is called on every game's site (until 2026-11-27 it was
+  # "Strength Score").
   def score_name
-    current_game[:score_name] || "Strength Score"
+    "Achievement Score"
   end
 
-  # For running text: "a strength score", "an achievement score".
-  def a_score_name
-    name = score_name.downcase
-    "#{name.match?(/\A[aeiou]/) ? "an" : "a"} #{name}"
-  end
-
-  # The site's own name, e.g. "EU4 Strength Score", "Victoria 3 Achievement Score".
+  # The site's own name, e.g. "EU4 Achievement Score", "Victoria 3 Achievement Score".
   def site_name
     "#{brand_name} #{score_name}"
   end

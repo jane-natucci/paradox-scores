@@ -1,7 +1,7 @@
 <div class="text-center">
   <p class="text-neutral-400 mb-8">
     Paste your Steam profile URL to calculate your <%= brand_name %>
-    rank — <%= a_score_name %> built from how hard each of your
+    rank — an <%= score_name.downcase %> built from how hard each of your
     <%= current_game[:name] %> achievements actually is, per the
     <%= "#{brand_name} " if current_game[:short_name] %>wiki's
     own difficulty ratings.
