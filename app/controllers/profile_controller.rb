@@ -26,6 +26,12 @@ class ProfileController < ApplicationController
     @achievements = Achievement.where(game: current_game[:slug])
                                 .order(Arel.sql("COALESCE(difficulty_points, points) DESC"), name: :asc)
     @unlocked_at_by_achievement_id = @profile_user.user_achievements.pluck(:achievement_id, :unlocked_at).to_h
+    # The owner's choice (WallsController): every achievement, or unlocked only.
+    @wall_achievements = if @profile_user.wall_unlocked_only
+      @achievements.select { |achievement| @unlocked_at_by_achievement_id.key?(achievement.id) }
+    else
+      @achievements
+    end
     @tracked = @profile_user.tracked_achievements.includes(:achievement).to_a
     @follower_count = @profile_user.follower_links.count
     @following_them = verified_user && verified_user != @profile_user && verified_user.follows.exists?(followed_id: @profile_user.id)

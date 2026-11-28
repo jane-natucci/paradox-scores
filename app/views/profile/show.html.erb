@@ -66,14 +66,36 @@
   </div>
 <% end %>
 
-<div class="max-w-3xl mx-auto">
+<div class="max-w-3xl mx-auto" id="achievement-wall">
   <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-1 text-center">Achievement Wall</h2>
-  <p class="text-xs text-neutral-500 text-center mb-6">
-    Every achievement, hardest first. Unlocked ones are in color; hover any icon for details.
+  <p class="text-xs text-neutral-500 text-center mb-2">
+    <% if @profile_user.wall_unlocked_only %>
+      Unlocked achievements, hardest first. Hover any icon for details.
+    <% else %>
+      Every achievement, hardest first. Unlocked ones are in color; hover any icon for details.
+    <% end %>
   </p>
+  <%# Only the owner gets the toggle; everyone sees the wall the way they chose (WallsController). %>
+  <% if verified_user == @profile_user %>
+    <div class="text-center mb-6" id="wall-toggle">
+      <% if @profile_user.wall_unlocked_only %>
+        <%= button_to "Toggle all", profile_wall_path(@profile_user), method: :patch, params: { show: "all" },
+              class: "text-xs text-neutral-400 hover:text-neutral-200 underline", form_class: "inline" %>
+      <% else %>
+        <%= button_to "Toggle unlocked", profile_wall_path(@profile_user), method: :patch, params: { show: "unlocked" },
+              class: "text-xs text-neutral-400 hover:text-neutral-200 underline", form_class: "inline" %>
+      <% end %>
+    </div>
+  <% else %>
+    <div class="mb-6"></div>
+  <% end %>
+
+  <% if @wall_achievements.empty? %>
+    <p class="text-sm text-neutral-500 text-center">No achievements unlocked yet.</p>
+  <% end %>
 
   <div class="grid grid-cols-6 sm:grid-cols-8 md:grid-cols-10 gap-2">
-    <% @achievements.each do |achievement| %>
+    <% @wall_achievements.each do |achievement| %>
       <% unlocked_at = @unlocked_at_by_achievement_id[achievement.id] %>
       <% unlocked = @unlocked_at_by_achievement_id.key?(achievement.id) %>
       <% unlock_count = @unlock_count_by_achievement_id[achievement.id] || 0 %>

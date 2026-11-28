@@ -33,6 +33,7 @@ Rails.application.routes.draw do
   get "profile/:id", to: "profile#show", as: :profile
   post "profile/:profile_id/follow", to: "follows#create", as: :follow_profile
   delete "profile/:profile_id/follow", to: "follows#destroy"
+  patch "profile/:profile_id/wall", to: "walls#update", as: :profile_wall
   get "leaderboard", to: "leaderboard#index", as: :leaderboard
   get "achievements", to: "achievements#index", as: :achievements # JSON, for the "press f" search
   get "achievements/:id", to: "achievements#show", as: :achievement
