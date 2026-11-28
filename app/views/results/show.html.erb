@@ -37,7 +37,7 @@
   <p class="text-neutral-500 text-sm mt-3">
     <%= @result.unlocked_count %> of <%= @result.total_achievements_count %> achievements unlocked
     &middot; calculated <%= @result.created_at.strftime("%b %-d, %Y") %>
-    <% if current_user_owns_result?(@result) && @has_new_achievements_since_result %>
+    <% if current_user_owns_result?(@result) %>
       &middot;
       <%= button_to "Request recalculation", recalculate_result_path(@result), method: :post,
             class: "text-neutral-500 hover:text-neutral-300 hover:underline bg-transparent p-0 cursor-pointer disabled:opacity-50 disabled:cursor-wait disabled:no-underline inline",

@@ -64,7 +64,8 @@ class ResultsController < ApplicationController
     with_steam_retry { SyncUserSteamAchievements.call(owner) }
     RecommendNextAchievements.call(owner, client_ip: client_ip)
 
-    redirect_to result_path(Result.snapshot_or_reuse(owner))
+    # TEMPORARY: always a new result, even with nothing new unlocked (to refresh the hours played).
+    redirect_to result_path(Result.snapshot(owner))
   rescue Steam::SteamError
     # See SessionsController#create's identical rescue -- same cause
     # (the profile's "Game details" privacy setting isn't Public).
