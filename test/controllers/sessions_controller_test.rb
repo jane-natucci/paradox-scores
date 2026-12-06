@@ -26,6 +26,19 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to result_path(result)
     assert_equal "Tester", result.display_name
     assert_equal user.score, result.score
+    assert_equal [ [ result.id ] ], NotifyNewResultWorker.jobs.map { _1["args"] }, "a new calculation is pinged to my phone"
+  end
+
+  test "looking up my own profile calculates as usual but is never pinged" do
+    owner_id = ApplicationController::OWNER_STEAM_IDS.first
+    stub_module_method(Steam::User, :summary, SUMMARY) do
+      stub_module_method(Steam::UserStats, :player_achievements, { "achievements" => [] }) do
+        post login_path, params: { profile_url: owner_id }
+      end
+    end
+
+    assert_redirected_to result_path(Result.find_by!(steam_id: owner_id))
+    assert_empty NotifyNewResultWorker.jobs
   end
 
   test "logs in from a /profiles/ URL" do
@@ -171,6 +184,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to result_path(first_result)
     assert_equal 1, Result.where(steam_id: steam_id, game: "vic3").count
+    assert_equal [ [ first_result.id ] ], NotifyNewResultWorker.jobs.map { _1["args"] }, "the reused result isn't pinged again"
   end
 
   test "logging in again with a newly unlocked achievement creates a fresh result" do

@@ -64,7 +64,9 @@ class ResultsController < ApplicationController
     with_steam_retry { SyncUserSteamAchievements.call(owner) }
     RecommendNextAchievements.call(owner, client_ip: client_ip)
 
-    redirect_to result_path(Result.snapshot_or_reuse(owner))
+    new_result = Result.snapshot_or_reuse(owner)
+    NotifyNewResultWorker.enqueue_for(new_result, owner_steam_ids: OWNER_STEAM_IDS)
+    redirect_to result_path(new_result)
   rescue Steam::SteamError
     # See SessionsController#create's identical rescue -- same cause
     # (the profile's "Game details" privacy setting isn't Public).

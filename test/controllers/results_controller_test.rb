@@ -358,6 +358,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
       global_percent: 5, points: 19, rarity_tier: "green", difficulty_points: 19, difficulty_tier: "medium", synced_at: Time.current)
     UserAchievement.create!(user: user, achievement: achievement, unlocked_at: Time.current)
     result = Result.snapshot(user)
+    Sidekiq::Worker.clear_all # the lookup above was a calculation of its own
 
     stub_module_method(Steam::UserStats, :player_achievements,
       { "achievements" => [ { "apiname" => "ACH_SAME", "achieved" => 1, "unlocktime" => Time.current.to_i } ] }) do
@@ -367,6 +368,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_redirected_to result_path(result)
+    assert_empty NotifyNewResultWorker.jobs
   end
 
   test "POST recalculate re-syncs achievements and redirects to a fresh result" do
@@ -388,6 +390,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
     assert_not_equal result.id, new_result.id
     assert_equal [ achievement.id ], user.reload.achievement_ids
     assert_equal 19, user.score
+    assert_equal [ [ new_result.id ] ], NotifyNewResultWorker.jobs.map { _1["args"] }
   end
 
   test "POST recalculate sends a visitor who has looked nothing up to the front page and changes nothing" do

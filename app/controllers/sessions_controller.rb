@@ -26,6 +26,7 @@ class SessionsController < ApplicationController
     session[:user_id] = user.id
 
     result = Result.snapshot_or_reuse(user)
+    NotifyNewResultWorker.enqueue_for(result, owner_steam_ids: OWNER_STEAM_IDS)
     redirect_to result_path(result)
   rescue Steam::SteamError
     # GetPlayerAchievements raises this (via check_success) whenever the
