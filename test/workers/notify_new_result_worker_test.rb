@@ -45,5 +45,6 @@ class NotifyNewResultWorkerTest < ActiveSupport::TestCase
     NotifyNewResultWorker.enqueue_for(result_for("vic3"), owner_steam_ids: [ "76500000000000777" ])
 
     assert_equal [ [ fresh.id ] ], NotifyNewResultWorker.jobs.map { _1["args"] }
+    assert_equal [ [ fresh.id ] ], RingBellForResultWorker.jobs.map { _1["args"] }, "and the jane.berlin bell, alongside"
   end
 end

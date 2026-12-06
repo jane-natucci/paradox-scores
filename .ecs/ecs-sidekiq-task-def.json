@@ -50,6 +50,10 @@
         {
           "name": "SIDEKIQ_PASSWORD",
           "valueFrom": "/paradox-scores/sidekiq-password"
+        },
+        {
+          "name": "SCORE_BELL_TOKEN",
+          "valueFrom": "/shared/score-bell-token"
         }
       ],
       "essential": true,
