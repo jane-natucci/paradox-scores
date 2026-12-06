@@ -93,4 +93,29 @@ class ResultTest < ActiveSupport::TestCase
 
     assert_equal "Original Harder Name", result.reload.harder_achievements.first.name
   end
+
+  test "an old result's icons on Steam's dead image domain are shown from the live one" do
+    dead = "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/394360/abc123.jpg"
+    live = "https://shared.akamai.steamstatic.com/community_assets/images/apps/394360/abc123.jpg"
+    entry = { "name" => "New One", "steam_api_name" => "ACH_NEW", "icon_url" => dead, "icon_gray_url" => dead }
+    result = Result.create!(game: "hoi4", steam_id: "76500000000000099", display_name: "Old", score: 100,
+                            tier_key: "blue", tier_name: "Veteran", unlocked_count: 1, total_achievements_count: 1,
+                            recommended_snapshot: [ entry ], harder_snapshot: [ entry ],
+                            unlocked_snapshot: [ entry.merge("unlocked_at" => Time.current.iso8601) ]).reload
+
+    assert_equal live, result.unlocked_achievements.first.icon_url
+    assert_equal live, result.recommended_achievements.first.icon_gray_url
+    assert_equal live, result.harder_achievements.first.icon_url
+    assert_equal dead, result.unlocked_snapshot.first["icon_url"], "the stored snapshot itself is left as it was"
+  end
+
+  test "an old result for a game whose old icons still work keeps them as stored" do
+    dead_domain = "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/1158310/abc123.jpg"
+    result = Result.create!(game: "ck3", steam_id: "76500000000000098", display_name: "Old", score: 100,
+                            tier_key: "blue", tier_name: "Veteran", unlocked_count: 1, total_achievements_count: 1,
+                            recommended_snapshot: [],
+                            unlocked_snapshot: [ { "name" => "X", "steam_api_name" => "ACH_X", "icon_url" => dead_domain } ]).reload
+
+    assert_equal dead_domain, result.unlocked_achievements.first.icon_url
+  end
 end

@@ -17,7 +17,9 @@ class SyncGameAchievements
   # once they're confirmed broken the same way -- don't rewrite a game
   # whose icons already work. Victoria 3 joined when the 11 achievements of
   # its update 1.15 404ed there; all 152 of its icons resolve on the new one.
-  ICON_CDN_REWRITE_SLUGS = %w[eu5 vic3].freeze
+  # Hearts of Iron IV joined when 3 newly added achievements 404ed there; all
+  # 296 of its icons checked resolve on the new one.
+  ICON_CDN_REWRITE_SLUGS = %w[eu5 vic3 hoi4].freeze
   DEAD_ICON_CDN_PREFIX = "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/"
   LIVE_ICON_CDN_PREFIX = "https://shared.akamai.steamstatic.com/community_assets/images/apps/"
 
@@ -35,6 +37,16 @@ class SyncGameAchievements
     new(game).call
   end
 
+  # An icon URL moved off the dead CDN domain for a game confirmed broken there,
+  # otherwise unchanged. Also used by Result, whose frozen snapshots still carry
+  # the URLs Steam gave at the time they were calculated.
+  def self.live_icon_url(url, slug)
+    return url unless ICON_CDN_REWRITE_SLUGS.include?(slug)
+    return url unless url&.start_with?(DEAD_ICON_CDN_PREFIX)
+
+    url.sub(DEAD_ICON_CDN_PREFIX, LIVE_ICON_CDN_PREFIX)
+  end
+
   def initialize(game)
     @game = game
   end
@@ -49,10 +61,7 @@ class SyncGameAchievements
   attr_reader :game
 
   def normalize_icon_url(url)
-    return url unless ICON_CDN_REWRITE_SLUGS.include?(game[:slug])
-    return url unless url&.start_with?(DEAD_ICON_CDN_PREFIX)
-
-    url.sub(DEAD_ICON_CDN_PREFIX, LIVE_ICON_CDN_PREFIX)
+    self.class.live_icon_url(url, game[:slug])
   end
 
   def sync_schema_and_percentages!

@@ -119,4 +119,22 @@ class SyncGameAchievementsTest < ActiveSupport::TestCase
     common = Achievement.find_by(game: "ck3", steam_api_name: "ACH_COMMON")
     assert_equal "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/529340/abc123.jpg", common.icon_url
   end
+
+  test "rewrites Hearts of Iron IV's icons too, where its newest achievements 404 on the old domain" do
+    schema_with_dead_cdn = {
+      "availableGameStats" => {
+        "achievements" => [
+          { "name" => "ACH_NEW", "displayName" => "New One", "description" => "d",
+            "icon" => "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/394360/abc123.jpg",
+            "icongray" => "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/394360/def456.jpg" }
+        ]
+      }
+    }
+
+    sync_with(schema: schema_with_dead_cdn, percentages: []) { SyncGameAchievements.call(Game.find_by_slug!("hoi4")) }
+
+    achievement = Achievement.find_by!(game: "hoi4", steam_api_name: "ACH_NEW")
+    assert_equal "https://shared.akamai.steamstatic.com/community_assets/images/apps/394360/abc123.jpg", achievement.icon_url
+    assert_equal "https://shared.akamai.steamstatic.com/community_assets/images/apps/394360/def456.jpg", achievement.icon_gray_url
+  end
 end

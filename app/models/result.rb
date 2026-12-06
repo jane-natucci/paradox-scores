@@ -83,11 +83,11 @@ class Result < ApplicationRecord
   # .rarity_tier, wiki_difficulty_url(achievement), etc.) as the live home
   # page uses for real Achievement/UserAchievement records.
   def recommended_achievements
-    recommended_snapshot.map { |entry| OpenStruct.new(entry) }
+    recommended_snapshot.map { |entry| OpenStruct.new(with_live_icons(entry)) }
   end
 
   def harder_achievements
-    harder_snapshot.map { |entry| OpenStruct.new(entry) }
+    harder_snapshot.map { |entry| OpenStruct.new(with_live_icons(entry)) }
   end
 
   # Fills in harder_snapshot/harder_reason after the fact -- the only
@@ -112,7 +112,20 @@ class Result < ApplicationRecord
   def unlocked_achievements
     unlocked_snapshot.map do |entry|
       entry = entry.merge("unlocked_at" => Time.zone.parse(entry["unlocked_at"])) if entry["unlocked_at"].is_a?(String)
-      OpenStruct.new(entry)
+      OpenStruct.new(with_live_icons(entry))
     end
+  end
+
+  private
+
+  # A snapshot keeps the icon URLs Steam gave when it was taken. When Steam later
+  # retires that image domain for a game (see SyncGameAchievements), point the
+  # old result's icons at the live one too, at read time -- the stored snapshot
+  # itself stays as it was.
+  def with_live_icons(entry)
+    entry.merge(
+      "icon_url" => SyncGameAchievements.live_icon_url(entry["icon_url"], game),
+      "icon_gray_url" => SyncGameAchievements.live_icon_url(entry["icon_gray_url"], game)
+    )
   end
 end
