@@ -2,16 +2,19 @@
     every few seconds (sample_carousel_controller.js). All cards share one grid cell, so the box is as tall as the
     tallest and nothing below it jumps. %>
 <% results = local_assigns.fetch(:results) %>
+<%# On pdxscore.com (show_game) the cards come from several games: each names its game and links to its own site. %>
+<% show_game = local_assigns.fetch(:show_game, false) %>
 <div data-controller="sample-carousel" data-action="mouseenter->sample-carousel#pause mouseleave->sample-carousel#resume focusin->sample-carousel#pause focusout->sample-carousel#resume"
      aria-roledescription="carousel" aria-label="Example results">
   <%# minmax(0, 1fr): the icon row must not make the card wider than a phone screen. %>
   <div class="grid grid-cols-[minmax(0,1fr)]">
     <% results.each_with_index do |result, index| %>
-      <%= link_to result_path(result), data: { sample_carousel_target: "slide" },
+      <% game = Game.find_by_slug!(result.game) if show_game %>
+      <%= link_to show_game ? "#{Game.url(game)}#{result_path(result)}" : result_path(result), data: { sample_carousel_target: "slide" },
             "aria-roledescription": "slide", "aria-label": "#{index + 1} of #{results.size}: #{result.display_name}",
             "aria-hidden": index.zero? ? nil : "true", tabindex: index.zero? ? nil : "-1",
             class: "[grid-area:1/1] block rounded-xl border border-neutral-800 bg-neutral-900/50 px-5 py-4 text-left hover:border-neutral-700 transition-[opacity,border-color] duration-700 #{index.zero? ? 'opacity-100' : 'opacity-0 pointer-events-none'}" do %>
-        <p class="text-[11px] uppercase tracking-widest text-neutral-500 mb-3">For example</p>
+        <p class="text-[11px] uppercase tracking-widest text-neutral-500 mb-3">For example<%= ", #{game[:name]}" if show_game %></p>
         <div class="flex items-center gap-4">
           <% if result.avatar_url.present? %>
             <%= image_tag result.avatar_url, alt: "", loading: "lazy", class: "size-10 rounded-full shrink-0" %>

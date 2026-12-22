@@ -3,7 +3,8 @@
 # ScoreTier::ALL/Achievement::DIFFICULTY_POINTS.
 class Game
   # A game with a favicon uses its own badge (app/assets/images/favicons/<name>.svg, the tech
-  # library's icon copied from that site's repo) as its tab icon; the others keep the shared /icon.svg.
+  # library's icon copied from that site's repo) as its tab icon; the others keep the shared /icon.svg (a trophy badge, also pdxscore.com's icon).
+  # steam_icon: the game's own icon on Steam (the hash Steam's ICommunityService/GetApps gives), shown on the main page.
   # A game with tech_url/tech_name has a "tech library" (a reference site read from the
   # game files, for players chasing achievements); its sites show a cog button to it.
   # Every game lives on <slug>.pdxscore.com (since December 2026). Its old addresses, <slug>.jane.berlin and
@@ -17,18 +18,20 @@ class Game
   # The main page's addresses. pdxscore.localhost is for trying it in development.
   LANDING_HOSTS = [ DOMAIN, "www.#{DOMAIN}", "pdxscore.localhost" ].freeze
   # The games the main page offers, in this order. The others are a quiet line below.
-  FEATURED_SLUGS = %w[vic3 eu4 hoi4].freeze
+  FEATURED_SLUGS = %w[vic3 eu4 hoi4 ck3].freeze
 
   ALL = [
     { slug: "vic3", steam_app_id: 529_340, name: "Victoria 3",
       wiki_achievements_url: "https://vic3.paradoxwikis.com/Achievements",
-      tech_name: "Vic3 Tech Tree", tech_url: "https://victoria3.net/", favicon: "vic3",
+      tech_name: "Vic3 Tech Tree", tech_url: "https://victoria3.net/", favicon: "vic3", steam_icon: "da7eddaef804905207eaf0ba9580b5026385f041",
       old_hosts: %w[scores.victoria3.net score.victoria3.net] },
     { slug: "hoi4", steam_app_id: 394_360, name: "Hearts of Iron IV",
-      wiki_achievements_url: "https://hoi4.paradoxwikis.com/Achievements", favicon: "hoi4" },
+      wiki_achievements_url: "https://hoi4.paradoxwikis.com/Achievements", favicon: "hoi4",
+      steam_icon: "67b15e2336311b4b4f1eb5c802af0c0dbe644195" },
     { slug: "ck3", steam_app_id: 1_158_310, name: "Crusader Kings III",
       wiki_achievements_url: "https://ck3.paradoxwikis.com/Achievements",
-      tech_name: "CK3 tech", tech_url: "https://ck3tech.jane.berlin/", favicon: "ck3" },
+      tech_name: "CK3 tech", tech_url: "https://ck3tech.jane.berlin/", favicon: "ck3",
+      steam_icon: "8a0d88dfaff790ea1aa2b9fcf50d4e3b4f49cf56" },
     { slug: "ck2", steam_app_id: 203_770, name: "Crusader Kings II",
       wiki_achievements_url: "https://ck2.paradoxwikis.com/Achievements" },
     { slug: "eu5", steam_app_id: 3_450_310, name: "Europa Universalis V",
@@ -37,7 +40,8 @@ class Game
     { slug: "eu4", steam_app_id: 236_850, name: "Europa Universalis IV",
       wiki_achievements_url: "https://eu4.paradoxwikis.com/Achievements",
       short_name: "EU4",
-      tech_name: "EU4 tech", tech_url: "https://eu4tech.jane.berlin/", favicon: "eu4" }
+      tech_name: "EU4 tech", tech_url: "https://eu4tech.jane.berlin/", favicon: "eu4",
+      steam_icon: "2553e828486183a4f5d5eb33036a95f07c698ded" }
   ].freeze
 
   # Games with a real subdomain/cert/CloudFront alias provisioned.
@@ -60,6 +64,10 @@ class Game
 
   def self.old_hosts(game)
     [ "#{game[:slug]}.jane.berlin", *game[:old_hosts] ]
+  end
+
+  def self.steam_icon_url(game)
+    "https://shared.akamai.steamstatic.com/community_assets/images/apps/#{game[:steam_app_id]}/#{game[:steam_icon]}.jpg"
   end
 
   def self.landing_host?(host)

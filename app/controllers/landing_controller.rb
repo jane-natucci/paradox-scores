@@ -9,6 +9,7 @@ class LandingController < ActionController::Base
   def show
     @featured = Game::FEATURED_SLUGS.map { |slug| Game.find_by_slug!(slug) }
     @others = Game.live.reject { |game| Game::FEATURED_SLUGS.include?(game[:slug]) || %w[ck2 eu5].include?(game[:slug]) }
+    @sample_results = SampleResults.for_landing
   end
 
   def robots
