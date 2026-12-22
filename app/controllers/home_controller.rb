@@ -32,20 +32,20 @@ class HomeController < ApplicationController
 
   private
 
-  SAMPLE_TOP_SCORERS = 2
+  SAMPLE_SIZE = 3
   SAMPLE_POOL = 10
 
-  # The examples under the login form, a small carousel: the game's sample player (Game::ALL) first, then two of
-  # the top 10 scorers, a different two each day (the same all day, for everyone). Each shows their latest result,
-  # and only results with recommendations: one without them (an old bug) would make a poor example. No two of
-  # the top scorers have the same score. None for games without a sample player.
+  # The examples under the login form, a small carousel: the sample player (Game::SAMPLE_STEAM_ID) first, then
+  # top scorers from the top 10, a different few each day (the same all day, for everyone). Each shows their latest
+  # result, and only results with recommendations: one without them (an old bug) would make a poor example. If
+  # the sample player has no such result in this game, all three are top scorers. No two have the same score.
   def sample_results
-    sample_id = current_game[:sample_steam_id] or return []
+    sample = latest_featurable_result(Game::SAMPLE_STEAM_ID)
 
     pool = []
     seen_scores = []
-    User.where(game: current_game[:slug]).where.not(steam_id: sample_id).where("score > 0").order(score: :desc)
-        .limit(SAMPLE_POOL * 3).pluck(:steam_id, :score).each do |steam_id, score|
+    User.where(game: current_game[:slug]).where.not(steam_id: Game::SAMPLE_STEAM_ID).where("score > 0")
+        .order(score: :desc).limit(SAMPLE_POOL * 3).pluck(:steam_id, :score).each do |steam_id, score|
       next if seen_scores.include?(score)
 
       result = latest_featurable_result(steam_id) or next
@@ -54,8 +54,8 @@ class HomeController < ApplicationController
       break if pool.size == SAMPLE_POOL
     end
 
-    todays = pool.shuffle(random: Random.new(Date.current.jd)).first(SAMPLE_TOP_SCORERS).sort_by { |result| -result.score }
-    [ latest_featurable_result(sample_id), *todays ].compact
+    todays = pool.shuffle(random: Random.new(Date.current.jd)).first(sample ? SAMPLE_SIZE - 1 : SAMPLE_SIZE)
+    [ sample, *todays.sort_by { |result| -result.score } ].compact
   end
 
   def latest_featurable_result(steam_id)

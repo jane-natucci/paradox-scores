@@ -49,7 +49,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "shows the sample player's latest result as an example under the login form" do
-    sample_id = Game.find_by_slug!("vic3")[:sample_steam_id]
+    sample_id = Game::SAMPLE_STEAM_ID
     achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_NEXT", name: "Next One", description: "d",
       global_percent: 10, points: 10, rarity_tier: "green", difficulty_tier: "hard", difficulty_points: 39,
       synced_at: Time.current, icon_url: "http://example.com/icon.png")
@@ -69,7 +69,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "the examples are the sample player, then two top scorers with different scores, the same two all day" do
-    sample_id = Game.find_by_slug!("vic3")[:sample_steam_id]
+    sample_id = Game::SAMPLE_STEAM_ID
     featured_result(sample_id, "Sample Player", 1000)
     featured_result("76500000000000101", "Top", 3600)
     featured_result("76500000000000102", "Tied With Top", 3600)
@@ -93,7 +93,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a result without recommendations is never featured" do
-    sample_id = Game.find_by_slug!("vic3")[:sample_steam_id]
+    sample_id = Game::SAMPLE_STEAM_ID
     featured_result(sample_id, "Sample Player", 1000)
     featured_result("76500000000000111", "No Recommendations", 3600, recommendations: false)
     featured_result("76500000000000112", "Second", 3200)
@@ -116,14 +116,19 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_select "header button[data-action='achievement-search#open']"
   end
 
-  test "shows no example when the sample player has no result, or the game has no sample player" do
+  test "shows no examples when nobody has a result yet" do
     get root_path
     assert_no_match "For example", response.body
+  end
 
+  test "without the sample player's result, the examples are three top scorers, on every game" do
     host! "hoi4.jane.berlin"
-    get root_path
-    assert_response :success
-    assert_no_match "For example", response.body
+    [ [ "76500000000000301", "First", 900 ], [ "76500000000000302", "Second", 800 ],
+      [ "76500000000000303", "Third", 700 ] ].each do |steam_id, name, score|
+      featured_result(steam_id, name, score, game: "hoi4")
+    end
+
+    assert_equal %w[First Second Third], carousel_names
   end
 
   test "does not show recent results (or crash) when there are none yet" do
@@ -204,12 +209,12 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
 
   private
 
-  def featured_result(steam_id, name, score, recommendations: true)
-    achievement = Achievement.find_or_create_by!(game: "vic3", steam_api_name: "ACH_FEATURED") do |a|
+  def featured_result(steam_id, name, score, recommendations: true, game: "vic3")
+    achievement = Achievement.find_or_create_by!(game: game, steam_api_name: "ACH_FEATURED") do |a|
       a.assign_attributes(name: "Featured Next", description: "d", global_percent: 10, points: 10, rarity_tier: "green",
                           difficulty_tier: "hard", difficulty_points: 39, synced_at: Time.current)
     end
-    user = User.create!(game: "vic3", steam_id: steam_id, display_name: name, score: score,
+    user = User.create!(game: game, steam_id: steam_id, display_name: name, score: score,
                         recommended_achievement_ids: recommendations ? [ achievement.id ] : [], recommendations_source_hash: "x")
     Result.snapshot(user)
   end
