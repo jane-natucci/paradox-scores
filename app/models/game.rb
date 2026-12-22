@@ -19,8 +19,11 @@ class Game
   DOMAIN = "pdxscore.com"
   # The main page's addresses. pdxscore.localhost is for trying it in development.
   LANDING_HOSTS = [ DOMAIN, "www.#{DOMAIN}", "pdxscore.localhost" ].freeze
-  # The games the main page offers, in this order. The others are a quiet line below.
-  FEATURED_SLUGS = %w[vic3 eu4 hoi4 ck3].freeze
+  # The games the main page offers as big buttons, in this order. Then a short line for ALSO_SLUGS, by their
+  # short names, so the carousel below still shows on a laptop screen. The carousel has a card per CAROUSEL_SLUGS.
+  FEATURED_SLUGS = %w[vic3 eu4 hoi4].freeze
+  ALSO_SLUGS = { "ck3" => "CK3", "eu5" => "EU5" }.freeze
+  CAROUSEL_SLUGS = %w[vic3 eu4 hoi4 ck3].freeze
 
   ALL = [
     { slug: "vic3", steam_app_id: 529_340, name: "Victoria 3",

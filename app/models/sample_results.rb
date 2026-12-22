@@ -19,7 +19,7 @@ module SampleResults
 
   # pdxscore.com: the sample player's Victoria 3 result, then one of today's top scorers in each other featured game.
   def for_landing
-    first, *others = Game::FEATURED_SLUGS
+    first, *others = Game::CAROUSEL_SLUGS
     [ latest_featurable(first, Game::SAMPLE_STEAM_ID), *others.map { |slug| todays_top(slug, 1).first } ].compact
   end
 

@@ -3,7 +3,7 @@ require "test_helper"
 class LandingControllerTest < ActionDispatch::IntegrationTest
   setup { host! "pdxscore.com" }
 
-  test "pdxscore.com has a big button with the game's Steam icon for Victoria 3, EU4, HOI4 and CK3" do
+  test "pdxscore.com has a big button with the game's Steam icon for Victoria 3, EU4 and HOI4, then a line for CK3 and EU5" do
     get "/"
 
     assert_response :success
@@ -11,10 +11,11 @@ class LandingControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", "https://vic3.pdxscore.com", text: /Victoria 3/
     assert_select "a[href=?]", "https://eu4.pdxscore.com", text: /Europa Universalis IV/
     assert_select "a[href=?]", "https://hoi4.pdxscore.com", text: /Hearts of Iron IV/
-    assert_select "a[href=?]", "https://ck3.pdxscore.com", text: /Crusader Kings III/
-    assert_select "a img[src^=?]", "https://shared.akamai.steamstatic.com/community_assets/images/apps/", count: 4
+    assert_select "a img[src^=?]", "https://shared.akamai.steamstatic.com/community_assets/images/apps/", count: 3
+    assert_select "p", text: /and also\s+CK3, EU5/
+    assert_select "a[href=?]", "https://ck3.pdxscore.com", text: "CK3"
+    assert_select "a[href=?]", "https://eu5.pdxscore.com", text: "EU5"
     assert_select "a[href=?]", "https://ck2.pdxscore.com", count: 0
-    assert_select "a[href=?]", "https://eu5.pdxscore.com", count: 0
     assert_select %(link[rel="canonical"][href="https://pdxscore.com/"])
   end
 
