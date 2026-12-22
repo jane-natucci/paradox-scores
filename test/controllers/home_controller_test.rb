@@ -68,28 +68,40 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_match "+39", response.body
   end
 
-  test "the examples are the sample player and the two top scorers, each with a different score" do
+  test "the examples are the sample player, then two top scorers with different scores, the same two all day" do
     sample_id = Game.find_by_slug!("vic3")[:sample_steam_id]
-    make = lambda do |steam_id, name, score|
-      user = User.create!(game: "vic3", steam_id: steam_id, display_name: name, score: score,
-                          recommended_achievement_ids: [], recommendations_source_hash: "x")
-      Result.snapshot(user)
+    featured_result(sample_id, "Sample Player", 1000)
+    featured_result("76500000000000101", "Top", 3600)
+    featured_result("76500000000000102", "Tied With Top", 3600)
+    featured_result("76500000000000103", "Second", 3200)
+    featured_result("76500000000000104", "Third", 3100)
+    featured_result("76500000000000105", "Fourth", 3000)
+
+    travel_to Date.new(2026, 12, 22).noon do
+      first = carousel_names
+      assert_equal "Sample Player", first.first
+      assert_equal 3, first.size
+      assert_not_includes first, "Tied With Top"
+      order = %w[Top Second Third Fourth]
+      assert_equal first.drop(1).sort_by { |name| order.index(name) }, first.drop(1), "highest score first"
+      assert_equal first, carousel_names # the same all day
     end
-    make.call(sample_id, "Sample Player", 1000)
-    make.call("76500000000000101", "Top", 3600)
-    make.call("76500000000000102", "Tied With Top", 3600)
-    make.call("76500000000000103", "Second", 3200)
-    make.call("76500000000000104", "Third", 3100)
 
-    get root_path
+    days = (0...10).map { |offset| travel_to(Date.new(2026, 12, 22 + offset).noon) { carousel_names.drop(1) } }
+    assert_operator days.uniq.size, :>, 1, "a different two on some days"
+    assert days.flatten.uniq.all? { |name| %w[Top Second Third Fourth].include?(name) }
+  end
 
-    carousel = response.body[response.body.index("Example results")...response.body.index("Recently calculated")]
-    assert_match "Sample Player", carousel
-    assert_match "Top", carousel
-    assert_match "Second", carousel
-    assert_no_match "Tied With Top", carousel
-    assert_no_match ">Third<", carousel
-    assert_operator carousel.index("Sample Player"), :<, carousel.index("Second")
+  test "a result without recommendations is never featured" do
+    sample_id = Game.find_by_slug!("vic3")[:sample_steam_id]
+    featured_result(sample_id, "Sample Player", 1000)
+    featured_result("76500000000000111", "No Recommendations", 3600, recommendations: false)
+    featured_result("76500000000000112", "Second", 3200)
+    featured_result("76500000000000113", "Third", 3100)
+
+    names = carousel_names
+    assert_not_includes names, "No Recommendations"
+    assert_equal [ "Sample Player", "Second", "Third" ], names
   end
 
   test "the front page for visitors shows only News in the header, the other pages keep Cockpit and Find" do
@@ -188,5 +200,23 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "a[href=?]", achievement_path(achievement)
     assert_no_match "achievements.jane.berlin/achievement/", response.body
+  end
+
+  private
+
+  def featured_result(steam_id, name, score, recommendations: true)
+    achievement = Achievement.find_or_create_by!(game: "vic3", steam_api_name: "ACH_FEATURED") do |a|
+      a.assign_attributes(name: "Featured Next", description: "d", global_percent: 10, points: 10, rarity_tier: "green",
+                          difficulty_tier: "hard", difficulty_points: 39, synced_at: Time.current)
+    end
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: name, score: score,
+                        recommended_achievement_ids: recommendations ? [ achievement.id ] : [], recommendations_source_hash: "x")
+    Result.snapshot(user)
+  end
+
+  # The names on the example cards, in order.
+  def carousel_names
+    get root_path
+    css_select("[data-sample-carousel-target='slide'] p.truncate").map { |p| p.text.strip }
   end
 end

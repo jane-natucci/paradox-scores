@@ -33,26 +33,33 @@ class HomeController < ApplicationController
   private
 
   SAMPLE_TOP_SCORERS = 2
+  SAMPLE_POOL = 10
 
-  # The examples under the login form, a small carousel: the game's sample player (Game::ALL) and its top
-  # scorers, each with a different score, as their latest results. They stay current as people recalculate.
-  # None for games without a sample player.
+  # The examples under the login form, a small carousel: the game's sample player (Game::ALL) first, then two of
+  # the top 10 scorers, a different two each day (the same all day, for everyone). Each shows their latest result,
+  # and only results with recommendations: one without them (an old bug) would make a poor example. No two of
+  # the top scorers have the same score. None for games without a sample player.
   def sample_results
     sample_id = current_game[:sample_steam_id] or return []
 
-    top_ids = []
+    pool = []
     seen_scores = []
     User.where(game: current_game[:slug]).where.not(steam_id: sample_id).where("score > 0").order(score: :desc)
-        .limit(20).pluck(:steam_id, :score).each do |steam_id, score|
+        .limit(SAMPLE_POOL * 3).pluck(:steam_id, :score).each do |steam_id, score|
       next if seen_scores.include?(score)
 
-      top_ids << steam_id
+      result = latest_featurable_result(steam_id) or next
+      pool << result
       seen_scores << score
-      break if top_ids.size == SAMPLE_TOP_SCORERS
+      break if pool.size == SAMPLE_POOL
     end
 
-    [ sample_id, *top_ids ].filter_map do |steam_id|
-      Result.current_scoring.where(game: current_game[:slug], steam_id: steam_id).order(created_at: :desc).first
-    end
+    todays = pool.shuffle(random: Random.new(Date.current.jd)).first(SAMPLE_TOP_SCORERS).sort_by { |result| -result.score }
+    [ latest_featurable_result(sample_id), *todays ].compact
+  end
+
+  def latest_featurable_result(steam_id)
+    latest = Result.current_scoring.where(game: current_game[:slug], steam_id: steam_id).order(created_at: :desc).first
+    latest if latest&.recommended_snapshot.present?
   end
 end

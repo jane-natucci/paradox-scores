@@ -27,9 +27,12 @@ class Result < ApplicationRecord
           "OR (jsonb_array_length(unlocked_snapshot) = 0 AND unlocked_count = 0)")
   }
 
+  # Also not reused when it has no recommendations although the player now has some: results saved by an old bug
+  # (babababa's from October 2026) would otherwise stay incomplete until the player's next unlock.
   def self.snapshot_or_reuse(user)
     latest = where(steam_id: user.steam_id, game: user.game).order(created_at: :desc).first
-    return latest if latest && latest.unlocked_count == user.achievements.count
+    complete = latest && (latest.recommended_snapshot.any? || user.recommended_achievement_ids.blank?)
+    return latest if complete && latest.unlocked_count == user.achievements.count
 
     snapshot(user)
   end

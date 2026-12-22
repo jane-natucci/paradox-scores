@@ -118,4 +118,21 @@ class ResultTest < ActiveSupport::TestCase
 
     assert_equal dead_domain, result.unlocked_achievements.first.icon_url
   end
+
+  test "snapshot_or_reuse makes a new result when the latest has no recommendations but the player now has some" do
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_REC", name: "Rec", description: "d", global_percent: 10,
+      points: 10, rarity_tier: "green", difficulty_tier: "hard", difficulty_points: 39, synced_at: Time.current)
+    user = User.create!(game: "vic3", steam_id: "76500000000000201", display_name: "Fixed Later", score: 10,
+                        recommended_achievement_ids: [], recommendations_source_hash: "x")
+    incomplete = Result.snapshot(user)
+
+    assert_equal incomplete, Result.snapshot_or_reuse(user), "nothing to recommend: reused as before"
+
+    user.update!(recommended_achievement_ids: [ achievement.id ])
+    fresh = Result.snapshot_or_reuse(user)
+
+    assert_not_equal incomplete, fresh
+    assert_equal [ "Rec" ], fresh.recommended_snapshot.map { |entry| entry["name"] }
+    assert_equal fresh, Result.snapshot_or_reuse(user), "and that one is reused"
+  end
 end
