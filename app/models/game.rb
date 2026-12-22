@@ -13,6 +13,8 @@ class Game
   # Whose latest result every game's front page shows first as an example of what you get (Jane's Steam account),
   # before two of the top scorers. See HomeController#sample_results.
   SAMPLE_STEAM_ID = "76561199079570785"
+  # The games where that result is a good example. Elsewhere her score is low, so only top scorers show.
+  SAMPLE_SLUGS = %w[vic3 eu4].freeze
 
   DOMAIN = "pdxscore.com"
   # The main page's addresses. pdxscore.localhost is for trying it in development.

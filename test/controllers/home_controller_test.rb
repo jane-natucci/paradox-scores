@@ -54,6 +54,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
       global_percent: 10, points: 10, rarity_tier: "green", difficulty_tier: "hard", difficulty_points: 39,
       synced_at: Time.current, icon_url: "http://example.com/icon.png")
     sample = User.create!(game: "vic3", steam_id: sample_id, display_name: "Sample Player", score: 1062,
+                          avatar_url: "https://avatars.steamstatic.com/sample_full.jpg",
                           recommended_achievement_ids: [ achievement.id ], recommendations_source_hash: "x")
     old_result = Result.snapshot(sample)
     old_result.update!(created_at: 1.day.ago)
@@ -207,6 +208,27 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "achievements.jane.berlin/achievement/", response.body
   end
 
+  test "a top scorer with no picture of their own (Steam's question mark) is not featured" do
+    featured_result(Game::SAMPLE_STEAM_ID, "Jane", 900)
+    featured_result("76500000000000011", "Faceless", 5000).update!(
+      avatar_url: "https://avatars.steamstatic.com/#{SampleResults::STEAM_DEFAULT_AVATAR}_full.jpg")
+    featured_result("76500000000000012", "Blank", 4000).update!(avatar_url: nil)
+    featured_result("76500000000000013", "Pictured", 3000)
+
+    assert_equal %w[Jane Pictured], carousel_names
+  end
+
+  test "the sample player is featured only on Victoria 3 and EU4, elsewhere only top scorers" do
+    featured_result(Game::SAMPLE_STEAM_ID, "Jane", 900, game: "hoi4")
+    featured_result("76500000000000021", "Top", 5000, game: "hoi4")
+    host! "hoi4.example.com"
+    assert_equal %w[Top], carousel_names
+
+    featured_result(Game::SAMPLE_STEAM_ID, "Jane", 900, game: "eu4")
+    host! "eu4.example.com"
+    assert_equal %w[Jane], carousel_names
+  end
+
   private
 
   def featured_result(steam_id, name, score, recommendations: true, game: "vic3")
@@ -215,6 +237,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
                           difficulty_tier: "hard", difficulty_points: 39, synced_at: Time.current)
     end
     user = User.create!(game: game, steam_id: steam_id, display_name: name, score: score,
+                        avatar_url: "https://avatars.steamstatic.com/#{steam_id}_full.jpg",
                         recommended_achievement_ids: recommendations ? [ achievement.id ] : [], recommendations_source_hash: "x")
     Result.snapshot(user)
   end

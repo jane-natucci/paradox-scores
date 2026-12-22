@@ -110,8 +110,8 @@ class ResultTest < ActiveSupport::TestCase
   end
 
   test "an old result for a game whose old icons still work keeps them as stored" do
-    dead_domain = "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/1158310/abc123.jpg"
-    result = Result.create!(game: "ck3", steam_id: "76500000000000098", display_name: "Old", score: 100,
+    dead_domain = "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/236850/abc123.jpg"
+    result = Result.create!(game: "eu4", steam_id: "76500000000000098", display_name: "Old", score: 100,
                             tier_key: "blue", tier_name: "Veteran", unlocked_count: 1, total_achievements_count: 1,
                             recommended_snapshot: [],
                             unlocked_snapshot: [ { "name" => "X", "steam_api_name" => "ACH_X", "icon_url" => dead_domain } ]).reload

@@ -18,8 +18,10 @@ class SyncGameAchievements
   # whose icons already work. Victoria 3 joined when the 11 achievements of
   # its update 1.15 404ed there; all 152 of its icons resolve on the new one.
   # Hearts of Iron IV joined when 3 newly added achievements 404ed there; all
-  # 296 of its icons checked resolve on the new one.
-  ICON_CDN_REWRITE_SLUGS = %w[eu5 vic3 hoi4].freeze
+  # 296 of its icons checked resolve on the new one. Crusader Kings III joined
+  # when 30 of its 218 icons 404ed there (seen on pdxscore.com, 2026-12-22);
+  # all 218 resolve on the new one.
+  ICON_CDN_REWRITE_SLUGS = %w[eu5 vic3 hoi4 ck3].freeze
   DEAD_ICON_CDN_PREFIX = "https://steamcdn-a.akamaihd.net/steamcommunity/public/images/apps/"
   LIVE_ICON_CDN_PREFIX = "https://shared.akamai.steamstatic.com/community_assets/images/apps/"
 

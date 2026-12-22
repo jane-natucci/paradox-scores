@@ -1,17 +1,19 @@
 # Example results shown in a small carousel (home/_sample_results): what a player gets for pasting their profile.
 # Each is someone's latest result, and only one with recommendations: one without them (an old bug) would make a
-# poor example. Top scorers come from a game's top 10 with no two on the same score, a different few each day
+# poor example, and so would a player with no picture of their own (Steam's default question mark). Top scorers come from a game's top 10 with no two on the same score, a different few each day
 # (the same all day, for everyone).
 module SampleResults
   SIZE = 3
+  # Steam's avatar for an account that never set one: a gray question mark.
+  STEAM_DEFAULT_AVATAR = "fef49e7fa7e1997310d705b2a6158ff8dc1cdfeb"
   POOL = 10
 
   module_function
 
   # A game's front page: the sample player (Game::SAMPLE_STEAM_ID) first, then two of today's top scorers.
-  # If the sample player has no such result in this game, three top scorers.
+  # In a game outside Game::SAMPLE_SLUGS, or if the sample player has no such result there, three top scorers.
   def for_game(slug)
-    sample = latest_featurable(slug, Game::SAMPLE_STEAM_ID)
+    sample = latest_featurable(slug, Game::SAMPLE_STEAM_ID) if Game::SAMPLE_SLUGS.include?(slug)
     [ sample, *todays_top(slug, sample ? SIZE - 1 : SIZE) ].compact
   end
 
@@ -39,6 +41,10 @@ module SampleResults
 
   def latest_featurable(slug, steam_id)
     latest = Result.current_scoring.where(game: slug, steam_id: steam_id).order(created_at: :desc).first
-    latest if latest&.recommended_snapshot.present?
+    latest if latest&.recommended_snapshot.present? && own_avatar?(latest)
+  end
+
+  def own_avatar?(result)
+    result.avatar_url.present? && !result.avatar_url.include?(STEAM_DEFAULT_AVATAR)
   end
 end

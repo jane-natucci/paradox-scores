@@ -74,6 +74,7 @@ class LandingControllerTest < ActionDispatch::IntegrationTest
                           difficulty_tier: "hard", difficulty_points: 39, synced_at: Time.current)
     end
     user = User.create!(game: game, steam_id: steam_id, display_name: name, score: score,
+                        avatar_url: "https://avatars.steamstatic.com/#{steam_id}_full.jpg",
                         recommended_achievement_ids: recommendations ? [ achievement.id ] : [], recommendations_source_hash: "x")
     Result.snapshot(user)
   end
