@@ -1,17 +1,30 @@
 <div class="text-center">
-  <p class="text-neutral-400 mb-8">
-    Paste your Steam profile URL to calculate your <%= brand_name %>
-    rank — an <%= score_name.downcase %> built from how hard each of your
-    <%= current_game[:name] %> achievements actually is, per the
-    <%= "#{brand_name} " if current_game[:short_name] %>wiki's
-    own difficulty ratings.
+  <p class="text-neutral-300 text-lg">
+    Calculate your achievement score, based on the
+    <%= link_to "#{current_game[:name]} wiki", current_game[:wiki_achievements_url],
+          class: "underline decoration-neutral-600 underline-offset-4 hover:decoration-neutral-300" %>'s
+    difficulty ratings.
   </p>
+  <%# A small arrow that points the way to the box. It stays still for people who turned motion off. %>
+  <svg class="mx-auto my-9 text-neutral-500 animate-bounce motion-reduce:animate-none" width="22" height="22" viewBox="0 0 24 24"
+       fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 4v16M5 13l7 7 7-7"/>
+  </svg>
 
   <%= form_with url: login_path, method: :post, class: "flex flex-col gap-3 sm:flex-row" do %>
     <%= text_field_tag :profile_url, nil,
           placeholder: "https://steamcommunity.com/id/yourname",
           class: "flex-1 bg-neutral-900 border border-neutral-800 rounded-lg px-4 py-3 text-neutral-100 placeholder-neutral-600 focus:outline-none focus:border-neutral-600" %>
-    <%= submit_tag "Calculate my score",
+    <%= submit_tag "Calculate",
           class: "bg-neutral-100 text-neutral-950 font-semibold rounded-lg px-6 py-3 cursor-pointer hover:bg-white" %>
+  <% end %>
+
+  <% if @sample_results.present? %>
+    <%# And one more, down to the examples. %>
+    <svg class="mx-auto my-9 text-neutral-500 animate-bounce motion-reduce:animate-none" width="22" height="22" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 4v16M5 13l7 7 7-7"/>
+    </svg>
+    <%= render "home/sample_results", results: @sample_results %>
   <% end %>
 </div>

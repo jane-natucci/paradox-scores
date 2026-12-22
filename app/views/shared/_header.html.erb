@@ -1,3 +1,5 @@
+<%# minimal: just the name and News (the front page for visitors). The "f" key still opens Find. %>
+<% minimal = local_assigns.fetch(:minimal, false) %>
 <header class="text-center mb-12">
   <h1 class="text-lg font-semibold tracking-wide text-neutral-400 uppercase">
     <%= link_to "#{site_name}", root_path, class: "hover:text-neutral-300" %>
@@ -9,9 +11,11 @@
         <span class="inline-block size-2 rounded-full bg-red-500" title="New post" aria-label="New post"></span>
       <% end %>
     <% end %>
+    <% unless minimal %>
     <%= link_to "Cockpit", cockpit_path, data: { turbo_prefetch: false }, class: "ml-4 text-neutral-500 hover:text-neutral-300 hover:underline" %>
     <button type="button" data-action="achievement-search#open" class="ml-4 text-neutral-500 hover:text-neutral-300 hover:underline cursor-pointer"
             title="Find an achievement (press f)">Find <kbd class="text-xs border border-neutral-700 rounded px-1 text-neutral-500">f</kbd></button>
+    <% end %>
   </p>
   <% if flash[:notice] %>
     <p class="text-emerald-400 text-sm mt-3"><%= flash[:notice] %></p>

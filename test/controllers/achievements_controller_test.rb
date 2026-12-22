@@ -98,7 +98,7 @@ class AchievementsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "every page carries the search dialog and a Find button" do
-    get root_path
+    get leaderboard_path # (not the visitors' front page: its header is only the name and News)
 
     assert_select "body[data-controller='achievement-search']"
     assert_select "[data-achievement-search-target='input']"

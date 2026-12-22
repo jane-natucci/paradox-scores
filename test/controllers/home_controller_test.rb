@@ -44,7 +44,74 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "Recently calculated", response.body
     assert_no_match "Recent unlocks", response.body
-    assert_no_match "Fresh Unlock", response.body
+    # (The example carousel above may show the player's achievement wall, so look only below it.)
+    assert_no_match "Fresh Unlock", response.body[response.body.index("Recently calculated")..]
+  end
+
+  test "shows the sample player's latest result as an example under the login form" do
+    sample_id = Game.find_by_slug!("vic3")[:sample_steam_id]
+    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_NEXT", name: "Next One", description: "d",
+      global_percent: 10, points: 10, rarity_tier: "green", difficulty_tier: "hard", difficulty_points: 39,
+      synced_at: Time.current, icon_url: "http://example.com/icon.png")
+    sample = User.create!(game: "vic3", steam_id: sample_id, display_name: "Sample Player", score: 1062,
+                          recommended_achievement_ids: [ achievement.id ], recommendations_source_hash: "x")
+    old_result = Result.snapshot(sample)
+    old_result.update!(created_at: 1.day.ago)
+    latest = Result.snapshot(sample)
+
+    get root_path
+
+    assert_response :success
+    assert_match "For example", response.body
+    assert_match result_path(latest), response.body
+    assert_match "Next One", response.body
+    assert_match "+39", response.body
+  end
+
+  test "the examples are the sample player and the two top scorers, each with a different score" do
+    sample_id = Game.find_by_slug!("vic3")[:sample_steam_id]
+    make = lambda do |steam_id, name, score|
+      user = User.create!(game: "vic3", steam_id: steam_id, display_name: name, score: score,
+                          recommended_achievement_ids: [], recommendations_source_hash: "x")
+      Result.snapshot(user)
+    end
+    make.call(sample_id, "Sample Player", 1000)
+    make.call("76500000000000101", "Top", 3600)
+    make.call("76500000000000102", "Tied With Top", 3600)
+    make.call("76500000000000103", "Second", 3200)
+    make.call("76500000000000104", "Third", 3100)
+
+    get root_path
+
+    carousel = response.body[response.body.index("Example results")...response.body.index("Recently calculated")]
+    assert_match "Sample Player", carousel
+    assert_match "Top", carousel
+    assert_match "Second", carousel
+    assert_no_match "Tied With Top", carousel
+    assert_no_match ">Third<", carousel
+    assert_operator carousel.index("Sample Player"), :<, carousel.index("Second")
+  end
+
+  test "the front page for visitors shows only News in the header, the other pages keep Cockpit and Find" do
+    get root_path
+    assert_select "header a[href=?]", news_index_path
+    assert_select "header a[href=?]", cockpit_path, count: 0
+    assert_select "header button[data-action='achievement-search#open']", count: 0
+    assert_select "[data-achievement-search-target='panel']" # the "f" key still finds achievements
+
+    get leaderboard_path
+    assert_select "header a[href=?]", cockpit_path
+    assert_select "header button[data-action='achievement-search#open']"
+  end
+
+  test "shows no example when the sample player has no result, or the game has no sample player" do
+    get root_path
+    assert_no_match "For example", response.body
+
+    host! "hoi4.jane.berlin"
+    get root_path
+    assert_response :success
+    assert_no_match "For example", response.body
   end
 
   test "does not show recent results (or crash) when there are none yet" do

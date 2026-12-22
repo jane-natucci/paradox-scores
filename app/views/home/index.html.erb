@@ -1,4 +1,4 @@
-<%= render "shared/header" %>
+<%= render "shared/header", minimal: current_user.nil? %>
 
 <% if current_user %>
   <%= render "profile" %>

@@ -221,7 +221,7 @@ class CockpitTest < ActionDispatch::IntegrationTest
   end
 
   test "the header links to the cockpit" do
-    get root_path
+    get leaderboard_path
 
     assert_select "header a[href=?]", cockpit_path, text: "Cockpit"
   end
@@ -259,7 +259,7 @@ class CockpitTest < ActionDispatch::IntegrationTest
   end
 
   test "the header's Cockpit link asks Turbo not to prefetch it" do
-    get root_path
+    get leaderboard_path
 
     assert_select %(a[href="#{cockpit_path}"][data-turbo-prefetch="false"])
   end

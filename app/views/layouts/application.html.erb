@@ -70,17 +70,15 @@
     <main class="container mx-auto max-w-2xl px-5 py-16">
       <%= yield %>
 
-      <% other_live_games = Game.live.reject { |game| game[:slug] == current_game[:slug] } %>
+      <%# The other games, quietly, at the very bottom. %>
+      <%# Not CK2 and EU5: their sites stay up, but aren't offered here. %>
+      <% other_live_games = Game.live.reject { |game| game[:slug] == current_game[:slug] || %w[ck2 eu5].include?(game[:slug]) } %>
       <% if other_live_games.any? %>
-        <div class="mt-16 pt-8 border-t border-neutral-900 text-xs text-neutral-500">
-          <span class="block mb-2">Now also available for:</span>
-          <div class="flex flex-wrap gap-2">
-            <% other_live_games.each do |game| %>
-              <%= link_to game[:name], Game.url(game),
-                    class: "inline-flex items-center whitespace-nowrap font-medium text-neutral-300 bg-neutral-900 border border-neutral-800 rounded-full px-3 py-1 hover:text-white hover:border-neutral-700 transition-colors" %>
-            <% end %>
-          </div>
-        </div>
+        <p class="mt-32 text-center text-xs text-neutral-600">
+          Also for
+          <% other_live_games.each_with_index do |game, i| %><%= " · " if i > 0 %><%= link_to game[:name], Game.url(game),
+                class: "whitespace-nowrap text-neutral-500 hover:text-neutral-200 transition-colors" %><% end %>
+        </p>
       <% end %>
     </main>
 

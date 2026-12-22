@@ -26,6 +26,33 @@ class HomeController < ApplicationController
       end
     else
       @recent_results = Result.current_scoring.where(game: current_game[:slug]).order(created_at: :desc).limit(RECENT_RESULTS_LIMIT)
+      @sample_results = sample_results
+    end
+  end
+
+  private
+
+  SAMPLE_TOP_SCORERS = 2
+
+  # The examples under the login form, a small carousel: the game's sample player (Game::ALL) and its top
+  # scorers, each with a different score, as their latest results. They stay current as people recalculate.
+  # None for games without a sample player.
+  def sample_results
+    sample_id = current_game[:sample_steam_id] or return []
+
+    top_ids = []
+    seen_scores = []
+    User.where(game: current_game[:slug]).where.not(steam_id: sample_id).where("score > 0").order(score: :desc)
+        .limit(20).pluck(:steam_id, :score).each do |steam_id, score|
+      next if seen_scores.include?(score)
+
+      top_ids << steam_id
+      seen_scores << score
+      break if top_ids.size == SAMPLE_TOP_SCORERS
+    end
+
+    [ sample_id, *top_ids ].filter_map do |steam_id|
+      Result.current_scoring.where(game: current_game[:slug], steam_id: steam_id).order(created_at: :desc).first
     end
   end
 end
