@@ -178,6 +178,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "shows the button to the result's own owner when harder hasn't been requested yet" do
+    locked_achievement("vic3")
     steam_id = "76500000000000034"
     user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Waiting", score: 0,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
@@ -505,6 +506,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "signing in through Steam alone (no pasted URL) shows the owner their buttons" do
+    locked_achievement("vic3")
     steam_id = "76500000000000111"
     user = User.create!(game: "vic3", steam_id: steam_id, display_name: "SteamOnly", score: 0,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
@@ -527,5 +529,37 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
 
     get result_path(old)
     assert_response :success
+  end
+
+  test "no harder button when everything below the hardest tier is unlocked, or the harder tier has nothing left" do
+    steam_id = "76500000000000099"
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Nearly Done", score: 0,
+                        recommended_achievement_ids: [], recommendations_source_hash: "x")
+    tier_achievement = lambda do |name, tier|
+      Achievement.create!(game: "vic3", steam_api_name: name, name: name, description: "d", global_percent: 1, points: 10,
+        rarity_tier: "red", difficulty_points: 10, difficulty_tier: tier, synced_at: Time.current)
+    end
+    UserAchievement.create!(user: user, achievement: tier_achievement.call("ACH_DONE_HARD", "very_hard"), unlocked_at: Time.current)
+    tier_achievement.call("ACH_LEFT_INSANE", "insane")
+    log_in_as(steam_id, display_name: "Nearly Done")
+
+    get result_path(Result.snapshot(user))
+    assert_no_match "Suggest something harder", response.body, "only the hardest tier is left"
+
+    easy = tier_achievement.call("ACH_LEFT_EASY", "easy")
+    get result_path(Result.snapshot(user))
+    assert_match "Suggest something harder", response.body, "an easy one is left, and the harder tier (insane) has one"
+
+    Achievement.find_by(steam_api_name: "ACH_LEFT_INSANE").then { |insane| UserAchievement.create!(user: user, achievement: insane, unlocked_at: Time.current) }
+    get result_path(Result.snapshot(user.reload))
+    assert_no_match "Suggest something harder", response.body, "the harder tier (insane) is done, only #{easy.name} is left"
+  end
+
+  private
+
+  # Something still locked in a new player's harder tier (easy), so the "Suggest something harder" button has a reason to show.
+  def locked_achievement(game)
+    Achievement.create!(game: game, steam_api_name: "ACH_STILL_LOCKED", name: "Still Locked", description: "d", global_percent: 50,
+      points: 10, rarity_tier: "brown", difficulty_points: 10, difficulty_tier: "easy", synced_at: Time.current)
   end
 end

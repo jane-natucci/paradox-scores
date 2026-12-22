@@ -25,6 +25,9 @@ class RecommendNextAchievements
   MAX_ATTEMPTS = 2
   # How much of a bad model response to keep in the log / Sentry extra.
   RAW_LOG_LIMIT = 1000
+  # A player with only this many achievements left gets exactly those, whatever their difficulty, with a fixed
+  # sentence and no AI call (Jane's wording, December 2026).
+  LAST_FEW = 1..3
 
   def self.call(user, client_ip:)
     new(user, client_ip: client_ip).call
@@ -37,6 +40,7 @@ class RecommendNextAchievements
 
   def call
     return if source_hash == user.recommendations_source_hash
+    return recommend_last_few if LAST_FEW.cover?(all_locked.size)
 
     locked = candidate_pool
     fetched = locked.any? ? fetch_recommendation(locked) : nil
@@ -64,6 +68,25 @@ class RecommendNextAchievements
   private
 
   attr_reader :user, :client_ip
+
+  def all_locked
+    @all_locked ||= Achievement.where(game: user.game).where.not(id: user.achievement_ids)
+      .order(difficulty_points: :desc, name: :asc).to_a
+  end
+
+  def recommend_last_few
+    user.update!(
+      recommended_achievement_ids: all_locked.map(&:id),
+      recommended_reason: self.class.last_few_reason(all_locked.size),
+      recommendations_source_hash: source_hash,
+      recommended_at: Time.current
+    )
+  end
+
+  def self.last_few_reason(count)
+    these = count == 1 ? "this one" : "these #{count}"
+    "Well, you've unlocked everything else, so there is nothing else for you to unlock apart from #{these}. Good luck!"
+  end
 
   def source_hash
     Digest::SHA256.hexdigest("v#{ALGORITHM_VERSION}:#{user.achievement_ids.sort.join(",")}")
@@ -103,9 +126,20 @@ class RecommendNextAchievements
     per_tier = CANDIDATE_LIMIT / tiers.size
     scope = Achievement.where(game: user.game).where.not(id: user.achievement_ids)
 
-    tiers.flat_map do |tier|
-      scope.where(difficulty_tier: tier).order(Arel.sql("difficulty_points DESC, RANDOM()")).limit(per_tier).to_a
+    pool = tiers.flat_map { |tier| from_tier(scope, tier, per_tier) }
+    # Fewer than 3 left in the window (a player near the end, December 2026): fill from the tiers below it,
+    # the closest first, so they still get 3 picks while 3 are left in the whole game.
+    below = Achievement::DIFFICULTY_TIERS_ASCENDING.take_while { |tier| tier != tiers.first }.reverse
+    below.each do |tier|
+      break if pool.size >= 3
+
+      pool += from_tier(scope, tier, per_tier)
     end
+    pool
+  end
+
+  def from_tier(scope, tier, limit)
+    scope.where(difficulty_tier: tier).order(Arel.sql("difficulty_points DESC, RANDOM()")).limit(limit).to_a
   end
 
   # Everything up to the ceiling (see Achievement.tier_ceiling_for), but

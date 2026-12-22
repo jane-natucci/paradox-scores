@@ -28,6 +28,11 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
       difficulty_points: 200, difficulty_tier: "easy", synced_at: Time.current)
     @c = Achievement.create!(game: "vic3", steam_api_name: "ACH_C", name: "C", description: "d", global_percent: 10, points: 300, rarity_tier: "green",
       difficulty_points: 300, difficulty_tier: "medium", synced_at: Time.current)
+    # Two far-off ones, so a game here has more than LAST_FEW achievements left (see the last-few tests below).
+    %w[ACH_FAR_1 ACH_FAR_2].each do |name|
+      Achievement.create!(game: "vic3", steam_api_name: name, name: name, description: "d", global_percent: 0.1, points: 900,
+        rarity_tier: "red", difficulty_points: 900, difficulty_tier: "insane", synced_at: Time.current)
+    end
   end
 
   def call_with_fake_client(content)
@@ -85,19 +90,25 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
     assert_match(/near your current frontier/, @user.recommended_reason)
   end
 
-  test "accepts fewer than 3 AI picks when the candidate pool itself only has that many" do
-    # Frontier is insane, so eligible_tiers is hard/very_hard/insane (see
-    # #eligible_tiers) -- @a/@b/@c (very_easy/easy/medium) aren't in it at
-    # all, and only one locked achievement exists in that whole window.
+  test "with fewer than 3 left in the player's difficulty window, fills the pool from the tiers below, closest first" do
+    # Frontier is insane, so the window is hard/very_hard/insane. Only one locked achievement is in it (the far
+    # ones are unlocked here), and @a/@b/@c (very_easy/easy/medium) sit below it, like a player near the end.
     unlock_frontier("insane")
+    Achievement.where(steam_api_name: %w[ACH_FAR_1 ACH_FAR_2]).find_each do |far|
+      UserAchievement.create!(user: @user, achievement: far, unlocked_at: Time.current)
+    end
     only_candidate = Achievement.create!(game: "vic3", steam_api_name: "ACH_ONLY", name: "Only", description: "d",
       global_percent: 3, points: 39, rarity_tier: "red", difficulty_points: 39, difficulty_tier: "hard", synced_at: Time.current)
 
-    call_with_fake_client(%({"picks": ["ACH_ONLY", "ACH_MADE_UP"], "why": "Because."}))
+    fake = call_with_fake_client(%({"picks": ["ACH_ONLY", "ACH_C", "ACH_B"], "why": "Because."}))
 
     @user.reload
-    assert_equal [ only_candidate.id ], @user.recommended_achievement_ids
+    assert_equal [ only_candidate.id, @c.id, @b.id ], @user.recommended_achievement_ids
     assert_equal "Because.", @user.recommended_reason
+    prompt = fake.last_messages.last[:content]
+    assert_includes prompt, "ACH_C"
+    assert_includes prompt, "ACH_B"
+    assert_not_includes prompt, "ACH_A", "only as many tiers down as it takes to reach 3"
   end
 
   test "does not call the AI again when the unlocked set hasn't changed" do
@@ -278,7 +289,7 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
   end
 
   test "returns no recommendations or reason once every achievement is unlocked" do
-    [ @a, @b, @c ].each { |achievement| UserAchievement.create!(user: @user, achievement: achievement, unlocked_at: Time.current) }
+    Achievement.where(game: "vic3").find_each { |achievement| UserAchievement.create!(user: @user, achievement: achievement, unlocked_at: Time.current) }
 
     fake = FakeClient.new("{}")
     generator = RecommendNextAchievements.new(@user, client_ip: "1.2.3.4")
@@ -289,6 +300,24 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
     assert_equal [], @user.recommended_achievement_ids
     assert_nil @user.recommended_reason
     assert_equal 0, fake.call_count
+  end
+
+  test "with only 1 to 3 achievements left, recommends exactly those, whatever their difficulty, with no AI call" do
+    unlocked = Achievement.where(game: "vic3").where.not(id: [ @a.id, @c.id ])
+    unlocked.find_each { |achievement| UserAchievement.create!(user: @user, achievement: achievement, unlocked_at: Time.current) }
+
+    fake = call_with_fake_client("{}")
+
+    @user.reload
+    assert_equal [ @c.id, @a.id ], @user.recommended_achievement_ids
+    assert_equal "Well, you've unlocked everything else, so there is nothing else for you to unlock apart from these 2. Good luck!",
+                 @user.recommended_reason
+    assert_equal 0, fake.call_count
+  end
+
+  test "the last-few sentence for a single achievement left" do
+    assert_equal "Well, you've unlocked everything else, so there is nothing else for you to unlock apart from this one. Good luck!",
+                 RecommendNextAchievements.last_few_reason(1)
   end
 
   class RaisingClient

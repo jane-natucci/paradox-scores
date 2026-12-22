@@ -13,6 +13,22 @@ class SuggestHarderAchievement
   # here, so a much smaller cap keeps the prompt cheap.
   CANDIDATE_LIMIT = 20
 
+  # Whether the "Suggest something harder" button is worth showing (December 2026). Not when everything below the
+  # hardest tier is already unlocked (the recommendations already come from the top), and not when the harder
+  # tier has nothing left, where the button could only answer "nothing harder".
+  def self.worth_offering_for?(result)
+    user = User.find_by(game: result.game, steam_id: result.steam_id)
+    user.present? && worth_offering?(user)
+  end
+
+  def self.worth_offering?(user)
+    locked = Achievement.where(game: user.game).where.not(id: user.achievement_ids)
+    hardest = Achievement::DIFFICULTY_TIERS_ASCENDING.last
+    return false unless locked.where.not(difficulty_tier: hardest).exists?
+
+    locked.where(difficulty_tier: new(user, client_ip: nil).send(:harder_tier)).exists?
+  end
+
   def self.call(user, client_ip:)
     new(user, client_ip: client_ip).call
   end
