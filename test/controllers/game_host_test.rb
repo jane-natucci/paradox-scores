@@ -1,20 +1,20 @@
 require "test_helper"
 
-# Victoria 3 moved from vic3.jane.berlin to scores.victoria3.net (2026-12).
-# The new host is found even though its subdomain ("scores") isn't a slug, and
-# in production the old addresses forward to it with the path and query kept.
+# Every game moved to <slug>.pdxscore.com (2026-12). Victoria 3 had been on scores.victoria3.net, before that
+# vic3.jane.berlin; the others on <slug>.jane.berlin. In production the old addresses forward to the new ones
+# with the path and query kept.
 class GameHostTest < ActionDispatch::IntegrationTest
-  test "scores.victoria3.net is Victoria 3" do
-    host! "scores.victoria3.net"
+  test "vic3.pdxscore.com is Victoria 3, with its canonical address there" do
+    host! "vic3.pdxscore.com"
     get root_path
 
     assert_response :success
     assert_select "h1", text: "Victoria 3 Achievement Score"
-    assert_select %(link[rel="canonical"][href="https://scores.victoria3.net"])
+    assert_select %(link[rel="canonical"][href="https://vic3.pdxscore.com"])
   end
 
   test "outside production the old addresses still render, without forwarding" do
-    %w[vic3.jane.berlin score.victoria3.net].each do |host|
+    %w[vic3.jane.berlin scores.victoria3.net score.victoria3.net].each do |host|
       host! host
       get root_path
 
@@ -25,14 +25,13 @@ class GameHostTest < ActionDispatch::IntegrationTest
 
   test "in production an old address forwards to the new one, keeping path and query" do
     in_production do
-      host! "vic3.jane.berlin"
-      get "/leaderboard?page=2"
-      assert_response :moved_permanently
-      assert_equal "https://scores.victoria3.net/leaderboard?page=2", response.location
-
-      host! "score.victoria3.net"
-      get root_path
-      assert_equal "https://scores.victoria3.net/", response.location
+      { "vic3.jane.berlin" => "vic3", "scores.victoria3.net" => "vic3", "score.victoria3.net" => "vic3",
+        "eu4.jane.berlin" => "eu4", "hoi4.jane.berlin" => "hoi4" }.each do |old, slug|
+        host! old
+        get "/leaderboard?page=2"
+        assert_response :moved_permanently, old
+        assert_equal "https://#{slug}.pdxscore.com/leaderboard?page=2", response.location, old
+      end
     end
   end
 
@@ -41,19 +40,17 @@ class GameHostTest < ActionDispatch::IntegrationTest
       host! "vic3.jane.berlin"
       post bug_reports_path, params: { bug_report_message: "x" }
       assert_response :permanent_redirect
-      assert_equal "https://scores.victoria3.net/report-bug", response.location
+      assert_equal "https://vic3.pdxscore.com/report-bug", response.location
     end
   end
 
-  test "in production the other games stay where they are" do
+  test "in production the new addresses answer themselves" do
     in_production do
-      host! "eu4.jane.berlin"
-      get root_path
-      assert_response :success
-
-      host! "scores.victoria3.net"
-      get root_path
-      assert_response :success
+      %w[vic3 eu4 hoi4 ck3].each do |slug|
+        host! "#{slug}.pdxscore.com"
+        get root_path
+        assert_response :success, slug
+      end
     end
   end
 

@@ -12,7 +12,7 @@ class SeoControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match "text/plain", response.media_type
-    assert_includes response.body, "Sitemap: https://eu5.jane.berlin/sitemap.xml"
+    assert_includes response.body, "Sitemap: https://eu5.pdxscore.com/sitemap.xml"
     assert_includes response.body, "Disallow: /cockpit"
   end
 
@@ -24,11 +24,11 @@ class SeoControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_match "xml", response.media_type
-    assert_includes response.body, "<loc>https://eu5.jane.berlin/</loc>"
-    assert_includes response.body, "<loc>https://eu5.jane.berlin/leaderboard</loc>"
-    assert_includes response.body, "<loc>https://eu5.jane.berlin/achievements/#{mine.id}</loc>"
+    assert_includes response.body, "<loc>https://eu5.pdxscore.com/</loc>"
+    assert_includes response.body, "<loc>https://eu5.pdxscore.com/leaderboard</loc>"
+    assert_includes response.body, "<loc>https://eu5.pdxscore.com/achievements/#{mine.id}</loc>"
     assert_not_includes response.body, "/achievements/#{other.id}<"
-    assert_not_includes response.body, "eu4.jane.berlin"
+    assert_not_includes response.body, "eu4.pdxscore.com"
   end
 
   test "an achievement page uses its own icon as the preview image and carries structured data" do
@@ -53,7 +53,7 @@ class SeoControllerTest < ActionDispatch::IntegrationTest
                         recommended_achievement_ids: [], recommendations_source_hash: "x")
     get profile_path(user)
 
-    assert_select %(link[rel="canonical"][href="https://scores.victoria3.net/profile/#{user.id}"])
+    assert_select %(link[rel="canonical"][href="https://vic3.pdxscore.com/profile/#{user.id}"])
     assert_select %(meta[name="robots"][content="noindex, follow"])
   end
 

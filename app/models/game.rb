@@ -6,17 +6,24 @@ class Game
   # library's icon copied from that site's repo) as its tab icon; the others keep the shared /icon.svg.
   # A game with tech_url/tech_name has a "tech library" (a reference site read from the
   # game files, for players chasing achievements); its sites show a cog button to it.
-  # A game lives on <slug>.jane.berlin unless it has a host of its own. Its old_hosts still
-  # reach it, and in production they forward to the host (see ApplicationController).
+  # Every game lives on <slug>.pdxscore.com (since December 2026). Its old addresses, <slug>.jane.berlin and
+  # any old_hosts, still reach it, and in production they forward there (see ApplicationController).
+  # pdxscore.com itself is the main page, with buttons to the games (LandingController).
   # Whose latest result every game's front page shows first as an example of what you get (Jane's Steam account),
   # before two of the top scorers. See HomeController#sample_results.
   SAMPLE_STEAM_ID = "76561199079570785"
+
+  DOMAIN = "pdxscore.com"
+  # The main page's addresses. pdxscore.localhost is for trying it in development.
+  LANDING_HOSTS = [ DOMAIN, "www.#{DOMAIN}", "pdxscore.localhost" ].freeze
+  # The games the main page offers, in this order. The others are a quiet line below.
+  FEATURED_SLUGS = %w[vic3 eu4 hoi4].freeze
 
   ALL = [
     { slug: "vic3", steam_app_id: 529_340, name: "Victoria 3",
       wiki_achievements_url: "https://vic3.paradoxwikis.com/Achievements",
       tech_name: "Vic3 Tech Tree", tech_url: "https://victoria3.net/", favicon: "vic3",
-      host: "scores.victoria3.net", old_hosts: %w[vic3.jane.berlin score.victoria3.net] },
+      old_hosts: %w[scores.victoria3.net score.victoria3.net] },
     { slug: "hoi4", steam_app_id: 394_360, name: "Hearts of Iron IV",
       wiki_achievements_url: "https://hoi4.paradoxwikis.com/Achievements", favicon: "hoi4" },
     { slug: "ck3", steam_app_id: 1_158_310, name: "Crusader Kings III",
@@ -44,11 +51,19 @@ class Game
 
   # The game whose own address, or one of its old ones, this is.
   def self.find_by_host(host)
-    ALL.find { |game| game[:host] == host || game[:old_hosts]&.include?(host) }
+    ALL.find { |game| host(game) == host || old_hosts(game).include?(host) }
   end
 
   def self.host(game)
-    game[:host] || "#{game[:slug]}.jane.berlin"
+    "#{game[:slug]}.#{DOMAIN}"
+  end
+
+  def self.old_hosts(game)
+    [ "#{game[:slug]}.jane.berlin", *game[:old_hosts] ]
+  end
+
+  def self.landing_host?(host)
+    LANDING_HOSTS.include?(host)
   end
 
   def self.url(game)

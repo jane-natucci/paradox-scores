@@ -77,7 +77,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
 
     get result_path(hoi4_result) # host is vic3.example.com by default, see test_helper.rb
 
-    assert_redirected_to "https://hoi4.jane.berlin#{result_path(hoi4_result)}"
+    assert_redirected_to "https://hoi4.pdxscore.com#{result_path(hoi4_result)}"
   end
 
   test "shows the header avatar/name as a link to that user's profile, even to a logged-out visitor" do

@@ -18,6 +18,13 @@ Rails.application.routes.draw do
 
   mount Sidekiq::Web => "/sidekiq"
 
+  # pdxscore.com itself: the main page, with buttons to the games.
+  constraints(->(request) { Game.landing_host?(request.host) }) do
+    get "/", to: "landing#show", as: :landing
+    get "robots.txt", to: "landing#robots", format: false
+    get "sitemap.xml", to: "landing#sitemap", format: false
+  end
+
   root "home#index"
   get "robots.txt", to: "seo#robots", format: false
   get "sitemap.xml", to: "seo#sitemap", format: false

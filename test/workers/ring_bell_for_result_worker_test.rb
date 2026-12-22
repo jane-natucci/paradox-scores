@@ -22,7 +22,7 @@ class RingBellForResultWorkerTest < ActiveSupport::TestCase
     result = result_for("hoi4")
 
     assert_equal [ { game: "Hearts of Iron IV", player: "SlayVoo", score: 6750, tier: "Master",
-                     result_url: "https://hoi4.jane.berlin/results/#{result.id}" } ], rung_for(result)
+                     result_url: "https://hoi4.pdxscore.com/results/#{result.id}" } ], rung_for(result)
   end
 
   test "does nothing when the bell isn't set up, or the result has gone" do

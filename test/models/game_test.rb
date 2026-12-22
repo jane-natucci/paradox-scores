@@ -16,17 +16,19 @@ class GameTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { Game.find_by_slug!("not-a-game") }
   end
 
-  test "Victoria 3 lives on scores.victoria3.net, the others on <slug>.jane.berlin" do
-    assert_equal "https://scores.victoria3.net", Game.url(Game.find_by_subdomain("vic3"))
-    assert_equal "https://eu4.jane.berlin", Game.url(Game.find_by_subdomain("eu4"))
-    assert_equal "hoi4.jane.berlin", Game.host(Game.find_by_subdomain("hoi4"))
+  test "every game lives on <slug>.pdxscore.com" do
+    assert_equal "https://vic3.pdxscore.com", Game.url(Game.find_by_subdomain("vic3"))
+    assert_equal "https://eu4.pdxscore.com", Game.url(Game.find_by_subdomain("eu4"))
+    assert_equal "hoi4.pdxscore.com", Game.host(Game.find_by_subdomain("hoi4"))
   end
 
   test "find_by_host knows a game's own host and its old ones, nothing else" do
-    %w[scores.victoria3.net score.victoria3.net vic3.jane.berlin].each do |host|
+    %w[vic3.pdxscore.com scores.victoria3.net score.victoria3.net vic3.jane.berlin].each do |host|
       assert_equal "vic3", Game.find_by_host(host)&.dig(:slug), host
     end
-    assert_nil Game.find_by_host("eu4.jane.berlin")
+    assert_equal "eu4", Game.find_by_host("eu4.jane.berlin")&.dig(:slug)
+    assert_equal "eu4", Game.find_by_host("eu4.pdxscore.com")&.dig(:slug)
+    assert_nil Game.find_by_host("pdxscore.com")
     assert_nil Game.find_by_host("victoria3.net")
     assert_nil Game.find_by_host("evil.example.com")
   end

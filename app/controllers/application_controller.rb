@@ -19,8 +19,7 @@ class ApplicationController < ActionController::Base
   # where there's no real subdomain unless you use something like
   # vic3.lvh.me, DEV_DEFAULT_GAME lets plain localhost (or a bare test
   # request) still boot.
-  # A game with a host of its own (Victoria 3: scores.victoria3.net) is found by
-  # that host first, since its subdomain isn't the slug.
+  # Old addresses (scores.victoria3.net ...) are found by their host first, since their subdomain isn't the slug.
   def set_current_game!
     Current.game = Game.find_by_host(request.host) and return
 
@@ -28,7 +27,7 @@ class ApplicationController < ActionController::Base
     Current.game = Game.find_by_subdomain(slug) or raise ActionController::RoutingError, "Unknown game: #{slug.inspect}"
   end
 
-  # An old address (vic3.jane.berlin, score.victoria3.net) forwards to the game's own,
+  # An old address (vic3.jane.berlin, scores.victoria3.net) forwards to the game's own (vic3.pdxscore.com),
   # keeping the path and query. 308 for anything but GET and HEAD, so a form post
   # stays a post. Production only: tests and development use made-up hosts.
   def redirect_to_game_host
@@ -139,7 +138,7 @@ class ApplicationController < ActionController::Base
   # The red dot on the News link. Only the newest post ever counts as
   # unread -- everything before it is treated as already read, so a first
   # visit shows one new post, not a backlog. There are no real accounts,
-  # so a cookie remembers the newest post seen, on .jane.berlin so that
+  # so a cookie remembers the newest post seen, on .pdxscore.com so that
   # reading it on one game's site clears the dot on the others too.
   NEWS_SEEN_COOKIE = :paradox_news_seen
 
