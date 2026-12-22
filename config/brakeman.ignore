@@ -26,25 +26,48 @@
     {
       "warning_type": "Redirect",
       "warning_code": 18,
-      "fingerprint": "03acdb65ca24f3d4b934f7d4ba90aa9a3c504c61898d78ccbe45cfcd0916508e",
+      "fingerprint": "0a5eec6f3851512a21c9a3a5c130e85f13e97875e915a4844591e2b4db191cf8",
+      "check_name": "Redirect",
+      "message": "Possible unprotected redirect",
+      "file": "app/controllers/application_controller.rb",
+      "line": 41,
+      "link": "https://brakemanscanner.org/docs/warning_types/redirect/",
+      "code": "redirect_to(\"https://#{Game.host(current_game)}#{request.fullpath}\", :allow_other_host => true, :status => ((:moved_permanently or :permanent_redirect)))",
+      "render_path": null,
+      "location": {
+        "type": "method",
+        "class": "ApplicationController",
+        "method": "redirect_to_game_host"
+      },
+      "user_input": "Game.host(current_game)",
+      "confidence": "Weak",
+      "cwe_id": [
+        601
+      ],
+      "note": "False positive -- the host comes from Game.host(current_game), one of the fixed hosts in Game::ALL, never from the request. Only the path and query are carried over, after that fixed host, so the redirect can't leave our own sites."
+    },
+    {
+      "warning_type": "Redirect",
+      "warning_code": 18,
+      "fingerprint": "7b6ce9e45b27ee77550f9a5fd9b3ce8d5efb870ed2525476a0866ffb58f21498",
       "check_name": "Redirect",
       "message": "Possible unprotected redirect",
       "file": "app/controllers/results_controller.rb",
       "line": 24,
       "link": "https://brakemanscanner.org/docs/warning_types/redirect/",
-      "code": null,
+      "code": "redirect_to(\"#{Game.url(Game.find_by_subdomain(Result.find(params[:id]).game))}#{result_path(Result.find(params[:id]))}\", :allow_other_host => true)",
       "render_path": null,
       "location": {
         "type": "method",
         "class": "ResultsController",
         "method": "show"
       },
-      "user_input": "Game.find_by_subdomain(Result.find(params[:id]).game)[:slug]",
+      "user_input": "Game.url(Game.find_by_subdomain(Result.find(params[:id]).game))",
       "confidence": "Weak",
       "cwe_id": [
         601
       ],
-      "note": "False positive -- the redirect host comes from Game.find_by_subdomain(...)[:slug], never directly from params/Result#game. That lookup returns one of the fixed slugs in Game::ALL or nil; a nil short-circuits into raising ActionController::RoutingError (404) a few lines above, so the redirect_to call is only ever reached with a real, known-good game slug -- never an arbitrary attacker-controlled host."
+      "note": "False positive -- the host comes from Game.url(Game.find_by_subdomain(...)), one of the fixed hosts in Game::ALL. A result with an unknown game 404s a few lines above, so this only ever redirects to a known-good game host. (Same check as before, the URL is just built through Game.url now.)"
     }
   ],
   "updated": "2026-09-28 19:40:00 +0000",

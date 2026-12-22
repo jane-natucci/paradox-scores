@@ -53,7 +53,7 @@ class SeoControllerTest < ActionDispatch::IntegrationTest
                         recommended_achievement_ids: [], recommendations_source_hash: "x")
     get profile_path(user)
 
-    assert_select %(link[rel="canonical"][href="https://vic3.jane.berlin/profile/#{user.id}"])
+    assert_select %(link[rel="canonical"][href="https://scores.victoria3.net/profile/#{user.id}"])
     assert_select %(meta[name="robots"][content="noindex, follow"])
   end
 

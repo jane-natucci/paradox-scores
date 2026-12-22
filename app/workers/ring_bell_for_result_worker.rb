@@ -15,6 +15,6 @@ class RingBellForResultWorker
     game = Game.find_by_subdomain(result.game)
 
     JaneBerlinBell.ring(game: game ? game[:name] : result.game, player: result.display_name, score: result.score,
-                        tier: result.tier_name, result_url: "https://#{result.game}.jane.berlin/results/#{result.id}")
+                        tier: result.tier_name, result_url: "#{game ? Game.url(game) : "https://#{result.game}.jane.berlin"}/results/#{result.id}")
   end
 end

@@ -6,6 +6,7 @@ class ApplicationController < ActionController::Base
   stale_when_importmap_changes
 
   before_action :set_current_game!
+  before_action :redirect_to_game_host
 
   helper_method :current_user, :current_game, :current_user_owns_result?, :news_unread?, :verified_steam, :verified_steam?, :verified_user, :owner?
 
@@ -18,9 +19,26 @@ class ApplicationController < ActionController::Base
   # where there's no real subdomain unless you use something like
   # vic3.lvh.me, DEV_DEFAULT_GAME lets plain localhost (or a bare test
   # request) still boot.
+  # A game with a host of its own (Victoria 3: scores.victoria3.net) is found by
+  # that host first, since its subdomain isn't the slug.
   def set_current_game!
+    Current.game = Game.find_by_host(request.host) and return
+
     slug = request.subdomain.presence || (Rails.env.production? ? nil : ENV.fetch("DEV_DEFAULT_GAME", "vic3"))
     Current.game = Game.find_by_subdomain(slug) or raise ActionController::RoutingError, "Unknown game: #{slug.inspect}"
+  end
+
+  # An old address (vic3.jane.berlin, score.victoria3.net) forwards to the game's own,
+  # keeping the path and query. 308 for anything but GET and HEAD, so a form post
+  # stays a post. Production only: tests and development use made-up hosts.
+  def redirect_to_game_host
+    return unless Rails.env.production?
+
+    host = Game.host(current_game)
+    return if request.host == host
+
+    status = request.get? || request.head? ? :moved_permanently : :permanent_redirect
+    redirect_to "https://#{host}#{request.fullpath}", allow_other_host: true, status: status
   end
 
   def current_game

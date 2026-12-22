@@ -1,4 +1,4 @@
-# robots.txt and sitemap.xml, per game. Every game lives on its own subdomain (eu5.jane.berlin, vic3.jane.berlin ...),
+# robots.txt and sitemap.xml, per game. Every game lives on its own host (eu5.jane.berlin, scores.victoria3.net ...),
 # and a sitemap may only list addresses of the host it is served from, so one shared static file (which listed only
 # eu4's front page) was useless on the other five. Each host now gets its own: the front page, the leaderboard and
 # every achievement of that game. News posts are left out: they are the same on every subdomain, and each says so with
@@ -28,6 +28,6 @@ class SeoController < ApplicationController
 
   private
 
-  def site_host = "#{current_game[:slug]}.jane.berlin"
+  def site_host = Game.host(current_game)
   def site_url = "https://#{site_host}"
 end

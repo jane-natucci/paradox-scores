@@ -19,9 +19,9 @@ class ResultsController < ApplicationController
       # it directly, so a corrupted/unexpected value 404s instead of ever
       # building a redirect to an arbitrary host.
       game = Game.find_by_subdomain(@result.game) or raise ActionController::RoutingError, "Unknown game: #{@result.game}"
-      # allow_other_host: safe -- game[:slug] just came from that fixed,
+      # allow_other_host: safe -- the host just came from that fixed,
       # known-good lookup above, never straight from @result.game/params.
-      return redirect_to "https://#{game[:slug]}.jane.berlin#{result_path(@result)}", allow_other_host: true
+      return redirect_to "#{Game.url(game)}#{result_path(@result)}", allow_other_host: true
     end
 
     # The user this result was snapshotted from may since have been

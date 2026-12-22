@@ -1,5 +1,5 @@
 # Turns the country names in an achievement's description into links to that country in the game's
-# tech library (EU4: https://eu4tech.jane.berlin/#FRA/overview, Vic3: https://vic3tech.jane.berlin/#FRA, EU5: https://eu5tech.jane.berlin/#FRA).
+# tech library (EU4: https://eu4tech.jane.berlin/#FRA/overview, Vic3: https://victoria3.net/#FRA, EU5: https://eu5tech.jane.berlin/#FRA).
 # The names and tags come from the library's own links.json, fetched when first needed and kept for a
 # few hours; if it can't be reached the text is simply shown without links. The file may also say how
 # a link is written (`route`, and `dated_route` for libraries with several starts); without that it

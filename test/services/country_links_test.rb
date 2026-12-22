@@ -111,8 +111,8 @@ class CountryLinksTest < ActiveSupport::TestCase
     with_source(->(_) { vic3 }) do
       html = CountryLinks.linkify("As France, beat Prussia.", game: "vic3")
 
-      assert_includes html, 'href="https://vic3tech.jane.berlin/#FRA"'
-      assert_includes html, 'href="https://vic3tech.jane.berlin/#PRU"'
+      assert_includes html, 'href="https://victoria3.net/#FRA"'
+      assert_includes html, 'href="https://victoria3.net/#PRU"'
     end
   end
 

@@ -6,10 +6,10 @@
   <script type="application/ld+json"><%= raw ERB::Util.json_escape({
     "@context" => "https://schema.org", "@type" => "WebPage", "name" => @achievement.name, "url" => achievement_url(@achievement),
     "description" => @achievement.description.presence || "#{@achievement.name} — a #{current_game[:name]} achievement.",
-    "isPartOf" => { "@type" => "WebSite", "name" => "#{site_name}", "url" => "https://#{current_game[:slug]}.jane.berlin/" },
+    "isPartOf" => { "@type" => "WebSite", "name" => "#{site_name}", "url" => "#{Game.url(current_game)}/" },
     "about" => { "@type" => "Thing", "name" => "#{@achievement.name} (#{current_game[:name]} achievement)" },
     "breadcrumb" => { "@type" => "BreadcrumbList", "itemListElement" => [
-      { "@type" => "ListItem", "position" => 1, "name" => "#{site_name}", "item" => "https://#{current_game[:slug]}.jane.berlin/" },
+      { "@type" => "ListItem", "position" => 1, "name" => "#{site_name}", "item" => "#{Game.url(current_game)}/" },
       { "@type" => "ListItem", "position" => 2, "name" => @achievement.name, "item" => achievement_url(@achievement) }
     ] }
   }.to_json) %></script>

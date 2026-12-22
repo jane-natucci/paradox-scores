@@ -2,7 +2,7 @@ require "test_helper"
 
 class TechLibraryButtonTest < ActionDispatch::IntegrationTest
   {
-    "vic3" => "https://vic3tech.jane.berlin/",
+    "vic3" => "https://victoria3.net/",
     "eu4" => "https://eu4tech.jane.berlin/",
     "eu5" => "https://eu5tech.jane.berlin/",
     "ck3" => "https://ck3tech.jane.berlin/"
@@ -41,9 +41,9 @@ class TechLibraryButtonTest < ActionDispatch::IntegrationTest
     assert_select "a#tech-library[href=?]", "https://eu4tech.jane.berlin/"
   end
 
-  test "every tech url is https on a jane.berlin subdomain" do
+  test "every tech url is https on a jane.berlin subdomain, or victoria3.net for Victoria 3" do
     Game::ALL.select { |game| game[:tech_url] }.each do |game|
-      assert_match %r{\Ahttps://[a-z0-9]+\.jane\.berlin/\z}, game[:tech_url]
+      assert_match %r{\Ahttps://([a-z0-9]+\.jane\.berlin|victoria3\.net)/\z}, game[:tech_url]
       assert game[:tech_name].present?, game[:slug]
     end
   end

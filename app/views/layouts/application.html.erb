@@ -4,7 +4,7 @@
     <% game_name = current_game[:name] %>
     <% page_title = content_for(:title) || "#{site_name} — Calculate Your #{game_name} Rank" %>
     <% page_description = content_for(:description) || "Calculate your #{game_name} rank: an #{score_name.downcase} built from how hard each of your #{game_name} Steam achievements actually is, per the wiki's own difficulty ratings, plus the best achievements to boost it next." %>
-    <% page_url = content_for(:url) || "https://#{current_game[:slug]}.jane.berlin#{request.path unless request.path == "/"}" %>
+    <% page_url = content_for(:url) || "#{Game.url(current_game)}#{request.path unless request.path == "/"}" %>
     <% page_image = content_for(:image) %>
 
     <title><%= page_title %></title>
@@ -23,7 +23,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="<%= page_url %>">
     <meta property="og:site_name" content="<%= site_name %>">
-    <meta property="og:image" content="<%= page_image || "https://#{current_game[:slug]}.jane.berlin/icon.png" %>">
+    <meta property="og:image" content="<%= page_image || "#{Game.url(current_game)}/icon.png" %>">
     <% unless page_image %>
     <meta property="og:image:width" content="512">
     <meta property="og:image:height" content="512">
@@ -32,15 +32,15 @@
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="<%= page_title %>">
     <meta name="twitter:description" content="<%= page_description %>">
-    <meta name="twitter:image" content="<%= page_image || "https://#{current_game[:slug]}.jane.berlin/icon.png" %>">
+    <meta name="twitter:image" content="<%= page_image || "#{Game.url(current_game)}/icon.png" %>">
 
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "<%= site_name %>",
-        "url": "<%= "https://#{current_game[:slug]}.jane.berlin" %>",
-        "image": "<%= "https://#{current_game[:slug]}.jane.berlin/icon.png" %>",
+        "url": "<%= Game.url(current_game) %>",
+        "image": "<%= "#{Game.url(current_game)}/icon.png" %>",
         "description": "Calculate your <%= game_name %> rank: an <%= score_name.downcase %> built from how hard each of your <%= game_name %> Steam achievements actually is.",
         "applicationCategory": "GameApplication",
         "operatingSystem": "Any",
@@ -76,7 +76,7 @@
           <span class="block mb-2">Now also available for:</span>
           <div class="flex flex-wrap gap-2">
             <% other_live_games.each do |game| %>
-              <%= link_to game[:name], "https://#{game[:slug]}.jane.berlin",
+              <%= link_to game[:name], Game.url(game),
                     class: "inline-flex items-center whitespace-nowrap font-medium text-neutral-300 bg-neutral-900 border border-neutral-800 rounded-full px-3 py-1 hover:text-white hover:border-neutral-700 transition-colors" %>
             <% end %>
           </div>
