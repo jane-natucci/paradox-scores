@@ -19,19 +19,20 @@ class LandingControllerTest < ActionDispatch::IntegrationTest
     assert_select %(link[rel="canonical"][href="https://pdxscore.com/"])
   end
 
-  test "a carousel shows the sample player's Victoria 3 result, then one top scorer per other game, each on its own site" do
-    sample = example("vic3", Game::SAMPLE_STEAM_ID, "Jane", 900)
-    eu4 = example("eu4", "76500000000000001", "Euro", 5000)
-    example("hoi4", "76500000000000002", "Iron", 4000, recommendations: false)
-    ck3 = example("ck3", "76500000000000003", "King", 3000)
+  test "a carousel shows the picked players in their order, each linking to its own site" do
+    (eu4_id, hoi4_id, ck3_id) = Game::LANDING_FEATURED.first(3).map(&:last)
+    example("vic3", Game::NEVER_FEATURED.first, "Jane", 900)
+    example("vic3", "76500000000000001", "Top Vic", 5000)
+    ck3 = example("ck3", ck3_id, "King", 3000)
+    example("hoi4", hoi4_id, "Iron", 4000, recommendations: false)
+    eu4 = example("eu4", eu4_id, "Euro", 5000)
 
     get "/"
 
     assert_select "[data-controller='sample-carousel']"
-    assert_equal %w[Jane Euro King], css_select("[data-sample-carousel-target='slide'] p.truncate").map { |p| p.text.strip }
-    assert_select "a[href=?]", "https://vic3.pdxscore.com/results/#{sample.id}", text: /For example, Victoria 3/
+    assert_equal %w[Euro King], css_select("[data-sample-carousel-target='slide'] p.truncate").map { |p| p.text.strip }
     assert_select "a[href=?]", "https://eu4.pdxscore.com/results/#{eu4.id}", text: /For example, Europa Universalis IV/
-    assert_select "a[href=?]", "https://ck3.pdxscore.com/results/#{ck3.id}"
+    assert_select "a[href=?]", "https://ck3.pdxscore.com/results/#{ck3.id}", text: /For example, Crusader Kings III/
   end
 
   test "no carousel when there are no results yet" do

@@ -10,20 +10,28 @@ class Game
   # Every game lives on <slug>.pdxscore.com (since December 2026). Its old addresses, <slug>.jane.berlin and
   # any old_hosts, still reach it, and in production they forward there (see ApplicationController).
   # pdxscore.com itself is the main page, with buttons to the games (LandingController).
-  # Whose latest result every game's front page shows first as an example of what you get (Jane's Steam account),
-  # before two of the top scorers. See HomeController#sample_results.
-  SAMPLE_STEAM_ID = "76561199079570785"
-  # The games where that result is a good example. Elsewhere her score is low, so only top scorers show.
-  SAMPLE_SLUGS = %w[vic3 eu4].freeze
+  # The players whose latest results the front pages show as examples of what you get, picked by hand in
+  # December 2026: anime avatars and good scores. A game with none here shows its top scorers (SampleResults).
+  FEATURED_PLAYERS = {
+    "eu4" => %w[76561198128832590 76561198012897196 76561198271403274], # Nagato Yuki, Renegateor, MrBossky
+    "hoi4" => %w[76561198429024899 76561199014434538 76561199030134187], # Pigswig, Gradenexe, Camarao191
+    "ck3" => %w[76561198040047533 76561198082997714] # JakeLouth, The One Eye in the Pyramid
+  }.freeze
+  # pdxscore.com's carousel, in this order: [game, Steam id].
+  LANDING_FEATURED = [
+    [ "eu4", "76561198128832590" ], [ "hoi4", "76561198429024899" ], [ "ck3", "76561198040047533" ],
+    [ "eu4", "76561198012897196" ], [ "hoi4", "76561199014434538" ], [ "ck3", "76561198082997714" ]
+  ].freeze
+  # Never shown as an example, not even among the top scorers: Jane's own Steam account.
+  NEVER_FEATURED = %w[76561199079570785].freeze
 
   DOMAIN = "pdxscore.com"
   # The main page's addresses. pdxscore.localhost is for trying it in development.
   LANDING_HOSTS = [ DOMAIN, "www.#{DOMAIN}", "pdxscore.localhost" ].freeze
   # The games the main page offers as big buttons, in this order. Then a short line for ALSO_SLUGS, by their
-  # short names, so the carousel below still shows on a laptop screen. The carousel has a card per CAROUSEL_SLUGS.
+  # short names, so the carousel below still shows on a laptop screen.
   FEATURED_SLUGS = %w[vic3 eu4 hoi4].freeze
   ALSO_SLUGS = { "ck3" => "CK3", "eu5" => "EU5" }.freeze
-  CAROUSEL_SLUGS = %w[vic3 eu4 hoi4 ck3].freeze
 
   ALL = [
     { slug: "vic3", steam_app_id: 529_340, name: "Victoria 3",

@@ -48,8 +48,8 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "Fresh Unlock", response.body[response.body.index("Recently calculated")..]
   end
 
-  test "shows the sample player's latest result as an example under the login form" do
-    sample_id = Game::SAMPLE_STEAM_ID
+  test "shows a player's latest result as an example under the login form" do
+    sample_id = "76500000000000050"
     achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_NEXT", name: "Next One", description: "d",
       global_percent: 10, points: 10, rarity_tier: "green", difficulty_tier: "hard", difficulty_points: 39,
       synced_at: Time.current, icon_url: "http://example.com/icon.png")
@@ -69,40 +69,23 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_match "+39", response.body
   end
 
-  test "the examples are the sample player, then two top scorers with different scores, the same two all day" do
-    sample_id = Game::SAMPLE_STEAM_ID
-    featured_result(sample_id, "Sample Player", 1000)
+  test "a game without picked players shows its three top scorers, no two on the same score, the same every day" do
     featured_result("76500000000000101", "Top", 3600)
     featured_result("76500000000000102", "Tied With Top", 3600)
     featured_result("76500000000000103", "Second", 3200)
     featured_result("76500000000000104", "Third", 3100)
     featured_result("76500000000000105", "Fourth", 3000)
 
-    travel_to Date.new(2026, 12, 22).noon do
-      first = carousel_names
-      assert_equal "Sample Player", first.first
-      assert_equal 3, first.size
-      assert_not_includes first, "Tied With Top"
-      order = %w[Top Second Third Fourth]
-      assert_equal first.drop(1).sort_by { |name| order.index(name) }, first.drop(1), "highest score first"
-      assert_equal first, carousel_names # the same all day
-    end
-
-    days = (0...10).map { |offset| travel_to(Date.new(2026, 12, 22 + offset).noon) { carousel_names.drop(1) } }
-    assert_operator days.uniq.size, :>, 1, "a different two on some days"
-    assert days.flatten.uniq.all? { |name| %w[Top Second Third Fourth].include?(name) }
+    days = (0...5).map { |offset| travel_to(Date.new(2026, 12, 22 + offset).noon) { carousel_names } }
+    assert_equal [ %w[Top Second Third] ], days.uniq
   end
 
   test "a result without recommendations is never featured" do
-    sample_id = Game::SAMPLE_STEAM_ID
-    featured_result(sample_id, "Sample Player", 1000)
     featured_result("76500000000000111", "No Recommendations", 3600, recommendations: false)
     featured_result("76500000000000112", "Second", 3200)
     featured_result("76500000000000113", "Third", 3100)
 
-    names = carousel_names
-    assert_not_includes names, "No Recommendations"
-    assert_equal [ "Sample Player", "Second", "Third" ], names
+    assert_equal %w[Second Third], carousel_names
   end
 
   test "the front page for visitors shows only News in the header, the other pages keep Cockpit and Find" do
@@ -122,7 +105,7 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
     assert_no_match "For example", response.body
   end
 
-  test "without the sample player's result, the examples are three top scorers, on every game" do
+  test "when none of a game's picked players has a result, the examples are its top scorers" do
     host! "hoi4.jane.berlin"
     [ [ "76500000000000301", "First", 900 ], [ "76500000000000302", "Second", 800 ],
       [ "76500000000000303", "Third", 700 ] ].each do |steam_id, name, score|
@@ -209,24 +192,26 @@ class HomeControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a top scorer with no picture of their own (Steam's question mark) is not featured" do
-    featured_result(Game::SAMPLE_STEAM_ID, "Jane", 900)
     featured_result("76500000000000011", "Faceless", 5000).update!(
       avatar_url: "https://avatars.steamstatic.com/#{SampleResults::STEAM_DEFAULT_AVATAR}_full.jpg")
     featured_result("76500000000000012", "Blank", 4000).update!(avatar_url: nil)
     featured_result("76500000000000013", "Pictured", 3000)
 
-    assert_equal %w[Jane Pictured], carousel_names
+    assert_equal %w[Pictured], carousel_names
   end
 
-  test "the sample player is featured only on Victoria 3 and EU4, elsewhere only top scorers" do
-    featured_result(Game::SAMPLE_STEAM_ID, "Jane", 900, game: "hoi4")
-    featured_result("76500000000000021", "Top", 5000, game: "hoi4")
-    host! "hoi4.example.com"
-    assert_equal %w[Top], carousel_names
+  test "a game with picked players shows only them, in their order, and Jane's own account never" do
+    nagato, renegateor, = Game::FEATURED_PLAYERS.fetch("eu4")
+    featured_result("76500000000000021", "Top", 9999, game: "eu4")
+    featured_result(renegateor, "Renegateor", 8826, game: "eu4")
+    featured_result(nagato, "Nagato Yuki", 9139, game: "eu4")
+    host! "eu4.pdxscore.com"
+    assert_equal [ "Nagato Yuki", "Renegateor" ], carousel_names
 
-    featured_result(Game::SAMPLE_STEAM_ID, "Jane", 900, game: "eu4")
-    host! "eu4.example.com"
-    assert_equal %w[Jane], carousel_names
+    featured_result(Game::NEVER_FEATURED.first, "Jane", 99_999)
+    featured_result("76500000000000022", "Second", 500)
+    host! "vic3.pdxscore.com"
+    assert_equal %w[Second], carousel_names
   end
 
   private
