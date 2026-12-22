@@ -6,7 +6,8 @@
 # ever runs when a player deliberately asks for it, so there's no "did
 # their unlocked set change" check to skip redundant work.
 class SuggestHarderAchievement
-  MODEL = "gpt-5-mini"
+  # gpt-5-mini was switched off by OpenAI in December 2026. Its successor takes reasoning_effort "low" or "none", not "minimal".
+  MODEL = "gpt-5.4-mini"
   # A single tier's worth of candidates, not the multi-tier spread
   # RecommendNextAchievements needs -- no tier-balancing problem to solve
   # here, so a much smaller cap keeps the prompt cheap.
@@ -88,7 +89,7 @@ class SuggestHarderAchievement
     response = client.chat.completions.create(
       model: MODEL,
       max_completion_tokens: 900,
-      reasoning_effort: "minimal",
+      reasoning_effort: "low",
       messages: [
         { role: "system", content: system_prompt },
         { role: "user", content: prompt(locked) }

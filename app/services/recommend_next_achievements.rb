@@ -12,7 +12,8 @@ class RecommendNextAchievements
   # bumping to match keeps the two in sync going forward.
   ALGORITHM_VERSION = 2
 
-  MODEL = "gpt-5-mini"
+  # gpt-5-mini was switched off by OpenAI in December 2026. Its successor takes reasoning_effort "low" or "none", not "minimal".
+  MODEL = "gpt-5.4-mini"
   # A game's full achievement list can run several hundred entries;
   # sending every locked one (with description) would run several
   # thousand prompt tokens per call regardless of how complete the
@@ -166,7 +167,7 @@ class RecommendNextAchievements
     response = client.chat.completions.create(
       model: MODEL,
       max_completion_tokens: 900,
-      reasoning_effort: "minimal",
+      reasoning_effort: "low",
       messages: [
         { role: "system", content: system_prompt },
         { role: "user", content: prompt(locked) }
