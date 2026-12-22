@@ -277,9 +277,10 @@ class RecommendNextAchievements
       rating from the game's wiki: very_easy, easy, medium, hard, very_hard,
       insane). Pick exactly 3 locked achievements that are the most
       meaningful next steps for this specific player. Favor ones that build
-      on what they've already unlocked (same region/mechanic/strategy) over
+      on what they've already unlocked (similar mechanics, strategies or regions) over
       a random assortment, and lean toward achievements that are actually
       within reach rather than only the hardest ones.
+      At most 2 of the 3 may be about the same country or region, so the picks are not all in one corner of the map.
 
       Respond with ONLY a JSON object of this exact shape, no markdown, no
       other text:

@@ -149,8 +149,9 @@ class SuggestHarderAchievement
       from one single difficulty tier (each with a name, description, and
       that difficulty rating). Pick exactly 3 locked achievements that are
       the most meaningful next steps for this specific player. Favor ones
-      that build on what they've already unlocked (same region/mechanic/
-      strategy) over a random assortment.
+      that build on what they've already unlocked (similar mechanics,
+      strategies or regions) over a random assortment.
+      At most 2 of the 3 may be about the same country or region, so the picks are not all in one corner of the map.
 
       Respond with ONLY a JSON object of this exact shape, no markdown, no
       other text:

@@ -539,9 +539,9 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
       Achievement.create!(game: "vic3", steam_api_name: name, name: name, description: "d", global_percent: 1, points: 10,
         rarity_tier: "red", difficulty_points: 10, difficulty_tier: tier, synced_at: Time.current)
     end
-    UserAchievement.create!(user: user, achievement: tier_achievement.call("ACH_DONE_HARD", "very_hard"), unlocked_at: Time.current)
+    log_in_as(steam_id, display_name: "Nearly Done") # first: signing in syncs from a stubbed, empty Steam profile
+    3.times { |i| UserAchievement.create!(user: user, achievement: tier_achievement.call("ACH_DONE_HARD_#{i}", "very_hard"), unlocked_at: Time.current) }
     tier_achievement.call("ACH_LEFT_INSANE", "insane")
-    log_in_as(steam_id, display_name: "Nearly Done")
 
     get result_path(Result.snapshot(user))
     assert_no_match "Suggest something harder", response.body, "only the hardest tier is left"

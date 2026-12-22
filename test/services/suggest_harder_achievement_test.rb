@@ -32,10 +32,13 @@ class SuggestHarderAchievementTest < ActiveSupport::TestCase
     [ result, fake ]
   end
 
+  # Unlocks enough in this tier (Achievement::PROVEN_COUNT) for it to count as the player's proven frontier.
   def unlock(tier)
-    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_UNLOCKED_#{tier}", name: "Unlocked #{tier}",
-      description: "d", global_percent: 1, points: 1, rarity_tier: "brown", difficulty_points: 1, difficulty_tier: tier, synced_at: Time.current)
-    UserAchievement.create!(user: @user, achievement: achievement, unlocked_at: Time.current)
+    Achievement::PROVEN_COUNT.times do |i|
+      achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_UNLOCKED_#{tier}_#{i}", name: "Unlocked #{tier} #{i}",
+        description: "d", global_percent: 1, points: 1, rarity_tier: "brown", difficulty_points: 1, difficulty_tier: tier, synced_at: Time.current)
+      UserAchievement.create!(user: @user, achievement: achievement, unlocked_at: Time.current)
+    end
   end
 
   def create_achievement(tier, name:)

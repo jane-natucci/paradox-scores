@@ -45,10 +45,13 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
 
   # Gives @user a single unlocked achievement of the given difficulty tier,
   # so tier-eligibility gating treats that tier as this player's frontier.
+  # Unlocks enough in this tier (Achievement::PROVEN_COUNT) for it to count as the player's proven frontier.
   def unlock_frontier(tier)
-    achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_FRONTIER_#{tier}", name: "Frontier #{tier}",
-      description: "d", global_percent: 1, points: 1, rarity_tier: "brown", difficulty_points: 1, difficulty_tier: tier, synced_at: Time.current)
-    UserAchievement.create!(user: @user, achievement: achievement, unlocked_at: Time.current)
+    Achievement::PROVEN_COUNT.times do |i|
+      achievement = Achievement.create!(game: "vic3", steam_api_name: "ACH_FRONTIER_#{tier}_#{i}", name: "Frontier #{tier} #{i}",
+        description: "d", global_percent: 1, points: 1, rarity_tier: "brown", difficulty_points: 1, difficulty_tier: tier, synced_at: Time.current)
+      UserAchievement.create!(user: @user, achievement: achievement, unlocked_at: Time.current)
+    end
   end
 
   test "stores the AI-chosen locked achievements and reason, in the order returned" do
