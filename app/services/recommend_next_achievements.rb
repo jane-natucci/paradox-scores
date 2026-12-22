@@ -276,7 +276,7 @@ class RecommendNextAchievements
       a list of locked ones (each with a name, description, and a difficulty
       rating from the game's wiki: very_easy, easy, medium, hard, very_hard,
       insane). Pick exactly 3 locked achievements that are the most
-      meaningful next steps for this specific player — favor ones that build
+      meaningful next steps for this specific player. Favor ones that build
       on what they've already unlocked (same region/mechanic/strategy) over
       a random assortment, and lean toward achievements that are actually
       within reach rather than only the hardest ones.
@@ -289,7 +289,8 @@ class RecommendNextAchievements
       achievement from the locked list. "why" is ONE short sentence, written
       to the player directly, explaining why these three make sense as
       their next steps together (not one clause per achievement, and not
-      2-3 sentences -- one concise sentence only).
+      2-3 sentences, one concise sentence only).
+      Write "why" in plain words: no em dashes, no en dashes, no double hyphens and no semicolons. Use commas or a full stop instead.
     PROMPT
   end
 

@@ -148,7 +148,7 @@ class SuggestHarderAchievement
       their already-unlocked achievements and a list of locked ones, all
       from one single difficulty tier (each with a name, description, and
       that difficulty rating). Pick exactly 3 locked achievements that are
-      the most meaningful next steps for this specific player -- favor ones
+      the most meaningful next steps for this specific player. Favor ones
       that build on what they've already unlocked (same region/mechanic/
       strategy) over a random assortment.
 
@@ -160,7 +160,8 @@ class SuggestHarderAchievement
       achievement from the locked list. "why" is ONE short sentence, written
       to the player directly, explaining why these three make sense as a
       harder next challenge together (not one clause per achievement, and
-      not 2-3 sentences -- one concise sentence only).
+      not 2-3 sentences, one concise sentence only).
+      Write "why" in plain words: no em dashes, no en dashes, no double hyphens and no semicolons. Use commas or a full stop instead.
     PROMPT
   end
 
