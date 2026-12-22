@@ -1,5 +1,5 @@
 <% game_name = current_game[:name] %>
-<% content_for :title, "#{@result.display_name} scored #{@result.score} (#{@result.tier_name}) — #{site_name}" %>
+<% content_for :title, "#{@result.display_name} scored #{@result.score} (#{@result.tier_name}) · #{site_name}" %>
 <% content_for :description, "#{@result.display_name}'s #{brand_name} #{score_name.downcase}: #{@result.score} (#{@result.tier_name} tier), from #{@result.unlocked_count} of #{@result.total_achievements_count} #{game_name} achievements unlocked." %>
 <% content_for :url, result_url(@result) %>
 <% content_for :robots, "noindex, follow" %>

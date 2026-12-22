@@ -1,4 +1,4 @@
-<% content_for :title, "#{@news_post.title} — #{site_name} news" %>
+<% content_for :title, "#{@news_post.title} · #{site_name} news" %>
 <% content_for :description, strip_tags(render_news_body(@news_post.body)).squish.truncate(155) %>
 <% content_for :url, "https://achievements.jane.berlin/news/#{@news_post.id}" %>
 <%= render "shared/header" %>

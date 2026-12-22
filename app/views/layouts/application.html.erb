@@ -2,7 +2,7 @@
 <html>
   <head>
     <% game_name = current_game[:name] %>
-    <% page_title = content_for(:title) || "#{site_name} — Calculate Your #{game_name} Rank" %>
+    <% page_title = content_for(:title) || "#{site_name}: Calculate Your #{game_name} Rank" %>
     <% page_description = content_for(:description) || "Calculate your #{game_name} rank: an #{score_name.downcase} built from how hard each of your #{game_name} Steam achievements actually is, per the wiki's own difficulty ratings, plus the best achievements to boost it next." %>
     <% page_url = content_for(:url) || "#{Game.url(current_game)}#{request.path unless request.path == "/"}" %>
     <% page_image = content_for(:image) %>

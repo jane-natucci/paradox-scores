@@ -1,4 +1,4 @@
-<% content_for :title, "#{@achievement.name} — #{site_name}" %>
+<% content_for :title, "#{@achievement.name} · #{site_name}" %>
 <% content_for :description, @achievement.description.presence || "#{@achievement.name} — a #{current_game[:name]} achievement." %>
 <% content_for :url, achievement_url(@achievement) %>
 <% content_for :image, @achievement.icon_url if @achievement.icon_url.present? %>
