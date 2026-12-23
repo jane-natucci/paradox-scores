@@ -31,7 +31,7 @@ class Game
   # The games the main page offers as big buttons, in this order. Then a short line for ALSO_SLUGS, by their
   # short names, so the carousel below still shows on a laptop screen.
   FEATURED_SLUGS = %w[vic3 eu4 hoi4].freeze
-  ALSO_SLUGS = { "ck3" => "CK3", "eu5" => "EU5" }.freeze
+  ALSO_SLUGS = { "ck3" => "CK3", "eu5" => "EU5", "stellaris" => "Stellaris" }.freeze
 
   ALL = [
     { slug: "vic3", steam_app_id: 529_340, name: "Victoria 3",
@@ -54,13 +54,15 @@ class Game
       wiki_achievements_url: "https://eu4.paradoxwikis.com/Achievements",
       short_name: "EU4",
       tech_name: "EU4 tech", tech_url: "https://eu4tech.jane.berlin/", favicon: "eu4",
-      steam_icon: "2553e828486183a4f5d5eb33036a95f07c698ded" }
+      steam_icon: "2553e828486183a4f5d5eb33036a95f07c698ded" },
+    { slug: "stellaris", steam_app_id: 281_990, name: "Stellaris",
+      wiki_achievements_url: "https://stellaris.paradoxwikis.com/Achievements" }
   ].freeze
 
   # Games with a real subdomain/cert/CloudFront alias provisioned.
   # "eu4" joined this list once the real eu4.jane.berlin cutover completed
   # (it's the same app now, no longer a separate standalone sibling).
-  LIVE_SLUGS = %w[vic3 hoi4 ck3 eu5 eu4 ck2].freeze
+  LIVE_SLUGS = %w[vic3 hoi4 ck3 eu5 eu4 ck2 stellaris].freeze
 
   def self.find_by_subdomain(slug)
     ALL.find { |game| game[:slug] == slug }

@@ -37,4 +37,21 @@ class GameTest < ActiveSupport::TestCase
     assert_equal Game::ALL.size, Game::ALL.map { |g| g[:slug] }.uniq.size
     assert_equal Game::ALL.size, Game::ALL.map { |g| g[:steam_app_id] }.uniq.size
   end
+
+  test "Stellaris is live on stellaris.pdxscore.com" do
+    stellaris = Game.find_by_host("stellaris.pdxscore.com")
+
+    assert_equal [ "Stellaris", 281_990 ], [ stellaris[:name], stellaris[:steam_app_id] ]
+    assert_includes Game.live, stellaris
+  end
+
+  test "every game has a difficulty file, using only the wiki's known ratings" do
+    known = Achievement::DIFFICULTY_POINTS.keys + [ "uc" ]
+
+    Game::ALL.each do |game|
+      ratings = YAML.load_file(AssignAchievementDifficulty::DATA_DIR.join("#{game[:slug]}.yml"))
+      assert ratings.any?, game[:slug]
+      assert_empty ratings.values - known, game[:slug]
+    end
+  end
 end
