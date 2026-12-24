@@ -49,20 +49,20 @@
     {
       "warning_type": "Redirect",
       "warning_code": 18,
-      "fingerprint": "7b6ce9e45b27ee77550f9a5fd9b3ce8d5efb870ed2525476a0866ffb58f21498",
+      "fingerprint": "7c66b49cbfaea9c8d20416bd9f4bfdf0c746550fb65097593f103e3a710b6533",
       "check_name": "Redirect",
       "message": "Possible unprotected redirect",
-      "file": "app/controllers/results_controller.rb",
-      "line": 24,
+      "file": "app/controllers/concerns/result_of_this_game.rb",
+      "line": 19,
       "link": "https://brakemanscanner.org/docs/warning_types/redirect/",
-      "code": "redirect_to(\"#{Game.url(Game.find_by_subdomain(Result.find(params[:id]).game))}#{result_path(Result.find(params[:id]))}\", :allow_other_host => true)",
+      "code": "redirect_to(\"#{Game.url(Game.find_by_subdomain(Result.find(id).game))}#{request.path}\", :allow_other_host => true)",
       "render_path": null,
       "location": {
         "type": "method",
-        "class": "ResultsController",
-        "method": "show"
+        "class": "ResultOfThisGame",
+        "method": "find_result_of_this_game"
       },
-      "user_input": "Game.url(Game.find_by_subdomain(Result.find(params[:id]).game))",
+      "user_input": "Game.url(Game.find_by_subdomain(Result.find(id).game))",
       "confidence": "Weak",
       "cwe_id": [
         601
