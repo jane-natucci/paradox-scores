@@ -28,7 +28,7 @@ class YearReviewsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#soulmates", /Twin/
     assert_select "#soulmates a[href=?]", result_year_path(Result.find_by(display_name: "Twin"), 2026)
     assert_match "July", response.body
-    assert_select "#soulmates", /People who play a lot like Yearling/
+    assert_select "#soulmates", /People who play a lot like Yearling\..*friend requests/m
     assert_select "#score-growth", /\+25 points.*from 0 to 25/m
     assert_select "a[href=?]", achievement_path(Achievement.find_by(steam_api_name: "ach_a"))
   end
