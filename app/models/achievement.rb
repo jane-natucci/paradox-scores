@@ -49,6 +49,13 @@ class Achievement < ApplicationRecord
 
   DIFFICULTY_TIERS_ASCENDING = DIFFICULTY_POINTS.keys.freeze
 
+  # Worth showing off as "rare": a very easy or easy achievement can still be rare just because few
+  # bother (EU4's Imposter Syndrome, 0.8%, or Truly Good Maaaaa-tch), and impresses nobody. Unrated
+  # ones count as showy, since nothing says they're easy.
+  NOT_SHOWY_TIERS = %w[very_easy easy].freeze
+
+  def self.showy_tier?(difficulty_tier) = !NOT_SHOWY_TIERS.include?(difficulty_tier)
+
   # The index (into DIFFICULTY_TIERS_ASCENDING) of the hardest tier this player has proven: the hardest tier
   # where they have at least PROVEN_COUNT unlocks at that tier or above, or -1 if none (a beginner). Not just their
   # single hardest unlock (until December 2026): one lucky very_hard made a mostly-medium player's window

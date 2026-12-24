@@ -1,0 +1,153 @@
+<% result = @review.result %>
+<% year = @review.year %>
+<% heading = "#{result.display_name}'s #{year} in #{brand_name}" %>
+<% content_for :title, "#{heading} · #{site_name}" %>
+<% content_for :description, "#{result.display_name} unlocked #{@review.unlocks.size} #{brand_name} achievements in #{year}. Their hardest, their rarest, and the players whose achievements look most like theirs." %>
+<% content_for :url, result_year_url(result, year) %>
+<% content_for :robots, "noindex, follow" %>
+
+<%= render "shared/header" %>
+
+<div class="text-center mb-12">
+  <% if result.avatar_url.present? %>
+    <%= image_tag result.avatar_url, class: "w-16 h-16 rounded-full mx-auto mb-4", alt: "" %>
+  <% end %>
+  <h1 class="text-3xl font-bold"><%= heading %></h1>
+</div>
+
+<% if @review.any? %>
+  <div class="text-center mb-12">
+    <div class="text-7xl font-black tabular-nums text-amber-300"><%= @review.unlocks.size %></div>
+    <p class="text-neutral-400 mt-2">
+      <%= "achievement".pluralize(@review.unlocks.size) %> unlocked in <%= year %>
+      <span class="text-neutral-600">&middot; <%= result.unlocked_count %> of <%= result.total_achievements_count %> in all</span>
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-12">
+    <% [ [ "Hardest", @review.hardest, ->(a) { achievement_tier_label(a) } ],
+         [ "Rarest", @review.rarest, ->(a) { "only #{number_with_precision(@review.global_percent(a), precision: 1, strip_insignificant_zeros: true)}% of players" } ] ].each do |label, achievement, detail| %>
+      <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 text-center">
+        <p class="text-xs uppercase tracking-wide text-neutral-500 mb-3"><%= label %></p>
+        <%= link_to achievement_page_path(achievement) || "#", class: "block hover:underline" do %>
+          <% if achievement.icon_url.present? %>
+            <%= image_tag achievement.icon_url, class: "w-14 h-14 rounded mx-auto mb-2", alt: "", onerror: achievement_icon_onerror %>
+          <% end %>
+          <p class="font-medium"><%= achievement.name %></p>
+        <% end %>
+        <p class="text-sm <%= label == "Hardest" ? achievement_tier_class(achievement) : "text-neutral-500" %>"><%= detail.(achievement) %></p>
+      </div>
+    <% end %>
+    <% month, count = @review.busiest_month %>
+    <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-4 text-center flex flex-col justify-center">
+      <p class="text-xs uppercase tracking-wide text-neutral-500 mb-3">Busiest month</p>
+      <p class="text-3xl font-bold"><%= month %></p>
+      <p class="text-sm text-neutral-500"><%= count %> <%= "achievement".pluralize(count) %></p>
+    </div>
+  </div>
+
+  <% months = @review.months %>
+  <% top = months.map { |_, points, _| points }.max %>
+  <% start = @review.score_at_start %>
+  <section class="mb-12" id="score-growth">
+    <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-1">Score in <%= year %></h2>
+    <p class="text-neutral-300 mb-8">
+      <span class="text-amber-300 font-bold">+<%= number_with_delimiter(@review.points_gained) %> points</span>,
+      from <%= number_with_delimiter(start) %> to <%= number_with_delimiter(start + @review.points_gained) %>
+    </p>
+    <div class="flex items-end gap-0.5 h-36 border-b border-neutral-700" role="img"
+         aria-label="Points gained per month in <%= year %>: <%= months.map { |month, points, _| "#{Date::ABBR_MONTHNAMES[month]} #{points}" }.join(", ") %>">
+      <% months.each_with_index do |(month, points, count), index| %>
+        <% edge = if index < 3 then "left-0" elsif index >= months.size - 3 then "right-0" else "left-1/2 -translate-x-1/2" end %>
+        <div class="group relative flex-1 h-full flex flex-col justify-end items-center outline-none" tabindex="0">
+          <% if points == top && points.positive? %>
+            <span class="text-xs text-neutral-300 tabular-nums mb-1">+<%= points %></span>
+          <% end %>
+          <% if points.positive? %>
+            <div class="w-full max-w-7 rounded-t bg-amber-300 group-hover:bg-amber-200" style="height: <%= (points * 100.0 / top).round(1) %>%"></div>
+          <% end %>
+          <div class="pointer-events-none absolute <%= edge %> bottom-full mb-2 hidden group-hover:block group-focus:block z-10 whitespace-nowrap rounded bg-neutral-800 border border-neutral-700 px-2 py-1 text-xs text-neutral-200">
+            <%= Date::MONTHNAMES[month] %> &middot; +<%= points %> points &middot; <%= count %> <%= "achievement".pluralize(count) %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+    <div class="flex gap-0.5 mt-1">
+      <% months.each do |month, _, _| %>
+        <span class="flex-1 text-center text-[11px] text-neutral-500"><%= Date::ABBR_MONTHNAMES[month] %></span>
+      <% end %>
+    </div>
+  </section>
+
+  <section class="mb-16">
+    <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-4">Everything from <%= year %></h2>
+    <div class="flex flex-wrap gap-1.5">
+      <% @review.unlocks.reverse_each do |achievement| %>
+        <% if achievement.icon_url.present? %>
+          <%= link_to achievement_page_path(achievement) || "#", class: "hover:opacity-80" do %>
+            <%= image_tag achievement.icon_url, class: "w-10 h-10 rounded", alt: achievement.name, size: "40x40",
+                  title: "#{achievement.name} · #{achievement.unlocked_at.strftime("%b %-d")}", onerror: achievement_icon_onerror %>
+          <% end %>
+        <% end %>
+      <% end %>
+    </div>
+  </section>
+<% else %>
+  <p class="text-center text-neutral-400 mb-16">No new achievements in <%= year %>. Here's who plays like them anyway.</p>
+<% end %>
+
+<% if @soulmates.any? %>
+  <section class="mb-16" id="soulmates">
+    <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-1">Paradox soulmates</h2>
+    <p class="text-sm text-neutral-500 mb-4">
+      People who play a lot like <%= result.display_name %>.
+    </p>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <% @soulmates.each do |match| %>
+        <div class="bg-neutral-900 border border-neutral-800 rounded-lg p-4">
+          <%= link_to result_year_path(match.result, year), class: "flex items-center gap-3 mb-3 group" do %>
+            <% if match.result.avatar_url.present? %>
+              <%= image_tag match.result.avatar_url, class: "w-12 h-12 rounded-full shrink-0", alt: "" %>
+            <% end %>
+            <div class="min-w-0">
+              <p class="font-medium truncate group-hover:underline"><%= match.result.display_name %></p>
+              <p class="text-amber-300 font-bold"><%= match.percent %>% match</p>
+            </div>
+          <% end %>
+          <p class="text-sm text-neutral-500 mb-2">
+            <% if match.journey && match.longest_chain >= 5 %>
+              <%= match.longest_chain %> achievements in a row in the same order!
+            <% elsif match.journey %>
+              The rarest they share:
+            <% else %>
+              <%= match.shared_count %> shared, the rarest:
+            <% end %>
+          </p>
+          <div class="flex gap-1.5">
+            <% match.rare_shared.select { |achievement| achievement.icon_url.present? }.each do |achievement| %>
+              <%= link_to achievement_path(achievement), class: "hover:opacity-80" do %>
+                <%= image_tag achievement.icon_url, class: "w-8 h-8 rounded", alt: achievement.name, size: "32x32",
+                      title: "#{achievement.name} · #{number_with_precision(achievement.global_percent, precision: 1, strip_insignificant_zeros: true)}% of players",
+                      onerror: achievement_icon_onerror %>
+              <% end %>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+  </section>
+<% end %>
+
+<% if YearInReview.season_year == year %>
+  <div class="text-center mb-16 text-neutral-300" id="season-greeting">
+    <p class="text-2xl font-bold text-amber-200 mb-2">Merry Christmas!</p>
+    <p>We wish you <%= @review.wish %> in <%= year + 1 %>!</p>
+    <p class="text-neutral-500 mt-2">Thank you for using <%= link_to Game::DOMAIN, "https://#{Game::DOMAIN}/", class: "underline hover:text-neutral-300" %>.</p>
+  </div>
+<% end %>
+
+<div class="text-center mt-16 pt-8 border-t border-neutral-800">
+  <%= link_to "#{result.display_name}'s score", result_path(result), class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
+  &middot;
+  <%= link_to "Calculate your own #{site_name}", root_path, class: "text-sm text-neutral-500 hover:text-neutral-300 hover:underline" %>
+</div>

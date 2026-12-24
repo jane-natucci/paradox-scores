@@ -45,6 +45,12 @@
             form: { class: "inline" } %>
     <% end %>
   </p>
+  <% if (year = YearInReview.season_year) %>
+    <%= link_to result_year_path(@result, year), id: "year-in-review",
+          class: "inline-block mt-6 px-5 py-2 rounded-full border border-amber-300/40 bg-amber-300/10 text-amber-200 hover:bg-amber-300/20" do %>
+      <%= current_user_owns_result?(@result) ? "Your" : "#{@result.display_name}'s" %> <%= year %> in <%= brand_name %>, and Paradox soulmates &rarr;
+    <% end %>
+  <% end %>
 </div>
 
 <%= render "home/recommendations", recommended: @result.recommended_achievements,

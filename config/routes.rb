@@ -32,6 +32,7 @@ Rails.application.routes.draw do
   delete "logout", to: "sessions#destroy"
   get "results", to: "results#index", as: :results
   get "results/:id", to: "results#show", as: :result
+  get "results/:id/:year", to: "year_reviews#show", as: :result_year, constraints: { year: /\d{4}/ }
   post "results/:id/harder", to: "results#harder", as: :harder_result
   post "results/:id/recalculate", to: "results#recalculate", as: :recalculate_result
   get "report-bug", to: "bug_reports#new", as: :new_bug_report

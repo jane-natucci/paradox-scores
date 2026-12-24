@@ -1,28 +1,13 @@
 class ResultsController < ApplicationController
   include SteamRetryable
+  include ResultOfThisGame
 
   def index
     @results = Result.current_scoring.where(game: current_game[:slug]).order(created_at: :desc)
   end
 
   def show
-    @result = Result.find(params[:id])
-    # Every game's Results share one table/id-space -- a result id that
-    # happens to belong to a DIFFERENT game (typed/guessed, or an old link
-    # to the wrong subdomain) would otherwise render here as if it were
-    # current_game's own, since nothing above actually checked that.
-    # Bounce to the correct subdomain instead of silently showing it.
-    unless @result.game == current_game[:slug]
-      # Result#game has no DB/model-level constraint tying it to a real
-      # game slug -- resolve it through Game.find_by_subdomain (the same
-      # lookup current_game itself goes through) rather than interpolating
-      # it directly, so a corrupted/unexpected value 404s instead of ever
-      # building a redirect to an arbitrary host.
-      game = Game.find_by_subdomain(@result.game) or raise ActionController::RoutingError, "Unknown game: #{@result.game}"
-      # allow_other_host: safe -- the host just came from that fixed,
-      # known-good lookup above, never straight from @result.game/params.
-      return redirect_to "#{Game.url(game)}#{result_path(@result)}", allow_other_host: true
-    end
+    @result = find_result_of_this_game(params[:id]) or return
 
     # The user this result was snapshotted from may since have been
     # deleted (Result rows are permanent, independent of User) -- in that
