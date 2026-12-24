@@ -3,7 +3,8 @@
 
 <%= render "shared/header" %>
 
-<div class="flex items-center justify-center gap-3 mb-2">
+<%# Links that are about following land here (#player), so the name and avatar show above the Follow button. %>
+<div class="flex items-center justify-center gap-3 mb-2 scroll-mt-8" id="player">
   <% if @profile_user.avatar_url.present? %>
     <%= image_tag @profile_user.avatar_url, class: "w-10 h-10 rounded-full", alt: "" %>
   <% end %>

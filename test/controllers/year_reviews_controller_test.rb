@@ -142,7 +142,7 @@ class YearReviewsControllerTest < ActionDispatch::IntegrationTest
 
     get result_year_path(result, 2026)
 
-    assert_select "#soulmates a[href=?]", "#{profile_path(twin)}#follow", "Follow"
+    assert_select "#soulmates a[href=?]", "#{profile_path(twin)}#player", "Follow"
     assert_select "#soulmates a[href=?]", steam_login_path(return_to: result_year_path(result, 2026)), "signing in with Steam"
   end
 end
