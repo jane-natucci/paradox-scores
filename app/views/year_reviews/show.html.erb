@@ -49,6 +49,12 @@
   <% months = @review.months %>
   <% top = months.map { |_, points, _| points }.max %>
   <% start = @review.score_at_start %>
+  <%# Pointing at a month's bar (or tapping it) dims every icon below that wasn't unlocked that month. %>
+  <style>
+    <% months.each do |month, _, _| %>
+      body:has([data-bar="<%= month %>"]:is(:hover, :focus)) [data-unlock]:not([data-unlock="<%= month %>"]) { opacity: 0.15; }
+    <% end %>
+  </style>
   <section class="mb-12" id="score-growth">
     <h2 class="text-sm font-semibold text-neutral-400 uppercase tracking-wide mb-1">Score in <%= year %></h2>
     <p class="text-neutral-300 mb-8">
@@ -59,7 +65,7 @@
          aria-label="Points gained per month in <%= year %>: <%= months.map { |month, points, _| "#{Date::ABBR_MONTHNAMES[month]} #{points}" }.join(", ") %>">
       <% months.each_with_index do |(month, points, count), index| %>
         <% edge = if index < 3 then "left-0" elsif index >= months.size - 3 then "right-0" else "left-1/2 -translate-x-1/2" end %>
-        <div class="group relative flex-1 h-full flex flex-col justify-end items-center outline-none" tabindex="0">
+        <div class="group relative flex-1 h-full flex flex-col justify-end items-center outline-none" tabindex="0" data-bar="<%= month %>">
           <% if points == top && points.positive? %>
             <span class="text-xs text-neutral-300 tabular-nums mb-1">+<%= points %></span>
           <% end %>
@@ -84,7 +90,8 @@
     <div class="flex flex-wrap gap-1.5">
       <% @review.unlocks.reverse_each do |achievement| %>
         <% if achievement.icon_url.present? %>
-          <%= link_to achievement_page_path(achievement) || "#", class: "hover:opacity-80" do %>
+          <%= link_to achievement_page_path(achievement) || "#", class: "hover:opacity-80 transition-opacity duration-150",
+                data: { unlock: achievement.unlocked_at.month } do %>
             <%= image_tag achievement.icon_url, class: "w-10 h-10 rounded", alt: achievement.name, size: "40x40",
                   title: "#{achievement.name} · #{achievement.unlocked_at.strftime("%b %-d")}", onerror: achievement_icon_onerror %>
           <% end %>

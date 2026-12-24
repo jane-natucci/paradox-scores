@@ -30,6 +30,8 @@ class YearReviewsControllerTest < ActionDispatch::IntegrationTest
     assert_match "July", response.body
     assert_select "#soulmates", /People who play a lot like Yearling\..*friend requests/m
     assert_select "#score-growth", /\+25 points.*from 0 to 25/m
+    assert_select "#score-growth [data-bar='7']"
+    assert_match %r{\[data-bar="7"\]:is\(:hover, :focus\)\) \[data-unlock\]:not\(\[data-unlock="7"\]\)}, response.body
     assert_select "a[href=?]", achievement_path(Achievement.find_by(steam_api_name: "ach_a"))
   end
 
