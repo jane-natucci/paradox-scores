@@ -29,19 +29,26 @@ class YearReviewsController < ApplicationController
 
   private
 
-  # Re-syncs the player's unlocks and saves a new result if anything changed (the redirect to the newest
-  # result above then shows it). Anything going wrong, like a profile whose game details aren't public,
-  # just leaves the page showing the last calculation.
+  # Saves a new result when the player's unlocks changed since their last one (the redirect to the newest
+  # result above then shows it). Their unlocks come from Steam, asked here at most once an hour per player;
+  # active players are also re-synced in the background (EnqueueActiveUserResyncsWorker), which is why the
+  # comparison runs even when this skipped Steam. A profile whose game details aren't public, or Steam
+  # failing, just leaves the last calculation.
   def refresh_from_steam(result)
-    owner = User.find_by(game: result.game, steam_id: result.steam_id)
-    return if owner.nil? || owner.synced_at&.after?(REFRESH_EVERY.ago)
+    owner = User.find_by(game: result.game, steam_id: result.steam_id) or return
+    sync_from_steam(owner) unless owner.synced_at&.after?(REFRESH_EVERY.ago)
+    latest = Result.where(game: owner.game, steam_id: owner.steam_id).order(created_at: :desc).first
+    return if latest && latest.unlocked_count == owner.achievements.count
 
-    with_steam_retry { SyncUserSteamAchievements.call(owner, playtime: false) }
     RecommendNextAchievements.call(owner, client_ip: client_ip)
     NotifyNewResultWorker.enqueue_for(Result.snapshot_or_reuse(owner), owner_steam_ids: OWNER_STEAM_IDS)
-  rescue Steam::SteamError
-    nil
   rescue StandardError => error
     Sentry.capture_exception(error)
+  end
+
+  def sync_from_steam(owner)
+    with_steam_retry { SyncUserSteamAchievements.call(owner, playtime: false) }
+  rescue Steam::SteamError
+    nil
   end
 end

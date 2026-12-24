@@ -150,6 +150,7 @@ class YearReviewsControllerTest < ActionDispatch::IntegrationTest
     me = User.create!(game: "vic3", steam_id: "76500000000002014", display_name: "Me", score: 25, synced_at: Time.current,
                        recommended_achievement_ids: [], recommendations_source_hash: "x")
     result = result_for("Me", me.steam_id, @names.first(5))
+    Achievement.where(steam_api_name: @names.first(5)).find_each { |achievement| me.user_achievements.create!(achievement: achievement) }
     twin = User.create!(game: "vic3", steam_id: "76500000000002015", display_name: "Twin", score: 25, synced_at: Time.current,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
     result_for("Twin", twin.steam_id, @names.first(5))
@@ -160,5 +161,23 @@ class YearReviewsControllerTest < ActionDispatch::IntegrationTest
 
     assert_select "#soulmates a[href=?]", "#{profile_path(twin)}#player", "Following ✓"
     assert_select "#soulmates a", text: "Follow", count: 0
+  end
+
+  test "unlocks the background refresh already synced show up without asking Steam again" do
+    steam_id = "76500000000002016"
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Busy", score: 0, synced_at: 2.hours.ago,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    old = Result.snapshot(user)
+    UserAchievement.create!(user: user, achievement: Achievement.find_by(steam_api_name: "ach_b"), unlocked_at: Time.utc(2026, 12, 8))
+    user.update!(synced_at: 5.minutes.ago)
+
+    stub_module_method(Steam::UserStats, :player_achievements, ->(*) { flunk "Steam was asked again" }) do
+      get result_year_path(old, 2026)
+    end
+
+    fresh = Result.where(steam_id: steam_id).order(:created_at).last
+    assert_not_equal old, fresh
+    assert_equal 1, fresh.unlocked_count
+    assert_redirected_to result_year_path(fresh, 2026)
   end
 end

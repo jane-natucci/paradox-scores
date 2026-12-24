@@ -52,30 +52,40 @@ class Soulmates
   end
 
   # Names oldest unlock first, unknown dates last; only achievements the game still has.
-  def in_unlock_order(names, dates)
-    names.zip(dates).sort_by.with_index { |(_, date), index| [ date ? 0 : 1, date.to_s, index ] }
-         .map(&:first) & weights.keys
-  end
+  def in_unlock_order(names, dates) = self.class.oldest_first(names, dates) & weights.keys
 
   def all_star?(names) = names.size >= total * ALL_STARS_SHARE
 
   # [id, unlock names oldest first] of everyone else's latest current result in this game.
   def others
-    @others ||= begin
-      latest = Result.current_scoring.where(game: game).where.not(steam_id: excluded_steam_ids)
-                     .select("DISTINCT ON (steam_id) id").order(:steam_id, created_at: :desc)
-      Result.where(id: latest).where(unlocked_count: MIN_UNLOCKS..)
-            .pluck(:id, Arel.sql("jsonb_path_query_array(unlocked_snapshot, '$[*].steam_api_name')"),
-                   Arel.sql("jsonb_path_query_array(unlocked_snapshot, '$[*].unlocked_at')"))
-            .map { |id, names, dates| [ id, in_unlock_order(parse(names), parse(dates)) ] }
+    @others ||= self.class.players(game).filter_map do |id, steam_id, names|
+      [ id, names & weights.keys ] unless excluded_steam_ids.include?(steam_id)
     end
+  end
+
+  # [id, steam_id, unlock names oldest first] of every player's latest current result in a game. The
+  # slow part of finding soulmates (every snapshot read and sorted), and the same for every page of that
+  # game, so it's kept for a few minutes: a newly calculated player shows up as a soulmate soon after.
+  def self.players(game)
+    Rails.cache.fetch([ "soulmates/players", game ], expires_in: 10.minutes) do
+      latest = Result.current_scoring.where(game: game).select("DISTINCT ON (steam_id) id").order(:steam_id, created_at: :desc)
+      Result.where(id: latest).where(unlocked_count: MIN_UNLOCKS..)
+            .pluck(:id, :steam_id, Arel.sql("jsonb_path_query_array(unlocked_snapshot, '$[*].steam_api_name')"),
+                   Arel.sql("jsonb_path_query_array(unlocked_snapshot, '$[*].unlocked_at')"))
+            .map { |id, steam_id, names, dates| [ id, steam_id, oldest_first(parse(names), parse(dates)) ] }
+    end
+  end
+
+  def self.parse(names) = names.is_a?(String) ? JSON.parse(names) : names
+
+  # Names oldest unlock first, unknown dates last.
+  def self.oldest_first(names, dates)
+    names.zip(dates).sort_by.with_index { |(_, date), index| [ date ? 0 : 1, date.to_s, index ] }.map(&:first)
   end
 
   def excluded_steam_ids
     [ result.steam_id ] + (OWNER_GAMES.include?(game) ? [] : Game::NEVER_FEATURED)
   end
-
-  def parse(names) = names.is_a?(String) ? JSON.parse(names) : names
 
   def overlap_matches
     my_set = mine.to_set
