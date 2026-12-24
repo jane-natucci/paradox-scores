@@ -24,6 +24,7 @@ class YearReviewsController < ApplicationController
     @soulmates = Soulmates.for(result)
     # Their profiles, where you can follow them after signing in through Steam.
     @soulmate_users = User.where(game: result.game, steam_id: @soulmates.map { |match| match.result.steam_id }).index_by(&:steam_id)
+    @followed_user_ids = verified_user ? verified_user.follows.where(followed: @soulmate_users.values).pluck(:followed_id).to_set : Set.new
   end
 
   private

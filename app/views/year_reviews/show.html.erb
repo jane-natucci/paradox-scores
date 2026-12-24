@@ -145,7 +145,11 @@
               <% end %>
             <% end %>
             <% if (user = @soulmate_users[match.result.steam_id]) %>
-              <%= link_to "Follow", "#{profile_path(user)}#player", class: "ml-auto text-sm text-neutral-400 hover:text-neutral-200 underline" %>
+              <% if @followed_user_ids.include?(user.id) %>
+                <%= link_to "Following ✓", "#{profile_path(user)}#player", class: "ml-auto text-sm text-emerald-400 hover:text-emerald-300" %>
+              <% else %>
+                <%= link_to "Follow", "#{profile_path(user)}#player", class: "ml-auto text-sm text-neutral-400 hover:text-neutral-200 underline" %>
+              <% end %>
             <% end %>
           </div>
         </div>

@@ -145,4 +145,20 @@ class YearReviewsControllerTest < ActionDispatch::IntegrationTest
     assert_select "#soulmates a[href=?]", "#{profile_path(twin)}#player", "Follow"
     assert_select "#soulmates a[href=?]", steam_login_path(return_to: result_year_path(result, 2026)), "signing in with Steam"
   end
+
+  test "a soulmate you already follow shows Following instead of Follow" do
+    me = User.create!(game: "vic3", steam_id: "76500000000002014", display_name: "Me", score: 25, synced_at: Time.current,
+                       recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = result_for("Me", me.steam_id, @names.first(5))
+    twin = User.create!(game: "vic3", steam_id: "76500000000002015", display_name: "Twin", score: 25, synced_at: Time.current,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result_for("Twin", twin.steam_id, @names.first(5))
+    me.follows.create!(followed: twin)
+    sign_in_through_steam(steam_id: me.steam_id, name: "Me")
+
+    get result_year_path(result, 2026)
+
+    assert_select "#soulmates a[href=?]", "#{profile_path(twin)}#player", "Following ✓"
+    assert_select "#soulmates a", text: "Follow", count: 0
+  end
 end
