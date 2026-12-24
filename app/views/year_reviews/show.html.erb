@@ -93,7 +93,13 @@
     </div>
   </section>
 <% else %>
-  <p class="text-center text-neutral-400 mb-16">No new achievements in <%= year %>. Here's who plays like them anyway.</p>
+  <div class="text-center mb-10" id="quiet-year">
+    <p class="text-neutral-400">No new achievements in <%= year %>. Here's who plays like them anyway.</p>
+    <svg class="mx-auto my-6 text-neutral-500 animate-bounce motion-reduce:animate-none" width="22" height="22" viewBox="0 0 24 24"
+         fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 4v16M5 13l7 7 7-7"/>
+    </svg>
+  </div>
 <% end %>
 
 <% if @soulmates.any? %>
@@ -101,7 +107,13 @@
     <h2 class="text-xl font-semibold text-neutral-300 uppercase tracking-wide text-center mb-3">Paradox soulmates</h2>
     <p class="text-sm text-neutral-500 text-center mb-6">
       People who play a lot like <%= result.display_name %>.
-      Maybe one day you'll be able to send each other friend requests here. It's not ready yet 🙂
+      Maybe one day you'll be able to send each other friend requests on Steam from here. It's not ready yet 🙂
+      <% if verified_user %>
+        For now, you can follow each other on your profiles.
+      <% else %>
+        For now, you can follow each other after
+        <%= link_to "signing in with Steam", steam_login_path(return_to: request.path), rel: "nofollow", class: "underline hover:text-neutral-300" %>.
+      <% end %>
     </p>
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
       <% @soulmates.each do |match| %>
@@ -124,13 +136,16 @@
               <%= match.shared_count %> shared, the rarest:
             <% end %>
           </p>
-          <div class="flex gap-1.5">
+          <div class="flex items-center gap-1.5">
             <% match.rare_shared.select { |achievement| achievement.icon_url.present? }.each do |achievement| %>
               <%= link_to achievement_path(achievement), class: "hover:opacity-80" do %>
                 <%= image_tag achievement.icon_url, class: "w-8 h-8 rounded", alt: achievement.name, size: "32x32",
                       title: "#{achievement.name} · #{number_with_precision(achievement.global_percent, precision: 1, strip_insignificant_zeros: true)}% of players",
                       onerror: achievement_icon_onerror %>
               <% end %>
+            <% end %>
+            <% if (user = @soulmate_users[match.result.steam_id]) %>
+              <%= link_to "Follow", "#{profile_path(user)}#follow", class: "ml-auto text-sm text-neutral-400 hover:text-neutral-200 underline" %>
             <% end %>
           </div>
         </div>

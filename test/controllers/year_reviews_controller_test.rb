@@ -80,4 +80,69 @@ class YearReviewsControllerTest < ActionDispatch::IntegrationTest
       assert_select "#season-greeting", false
     end
   end
+
+  test "a year without unlocks points down to the soulmates" do
+    result = result_for("Yearling", "76500000000002008", @names.first(5))
+    result_for("Twin", "76500000000002009", @names.first(5))
+
+    get result_year_path(result, 2025)
+
+    assert_select "#quiet-year", /No new achievements in 2025/
+    assert_select "#quiet-year svg.animate-bounce"
+    assert_select "#score-growth", false
+
+    get result_year_path(result, 2026)
+    assert_select "#quiet-year", false
+  end
+
+  test "opening the page picks up new unlocks from Steam, at most once an hour per player" do
+    steam_id = "76500000000002010"
+    user = User.create!(game: "vic3", steam_id: steam_id, display_name: "Fresh", score: 0, synced_at: 2.hours.ago,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    old = Result.snapshot(user)
+    steam_calls = 0
+    steam = lambda do |*|
+      steam_calls += 1
+      { "achievements" => [ { "apiname" => "ach_f", "achieved" => 1, "unlocktime" => Time.utc(2026, 12, 20).to_i } ] }
+    end
+
+    stub_module_method(Steam::UserStats, :player_achievements, steam) do
+      get result_year_path(old, 2026)
+      fresh = Result.where(steam_id: steam_id).order(:created_at).last
+      assert_not_equal old, fresh
+      assert_redirected_to result_year_path(fresh, 2026)
+
+      follow_redirect!
+      assert_select "h2", /Score in 2026/
+      assert_match "Ach F", response.body
+    end
+
+    assert_equal 1, steam_calls
+    assert_equal 1, NotifyNewResultWorker.jobs.size
+  end
+
+  test "a private profile just shows the last calculation" do
+    user = User.create!(game: "vic3", steam_id: "76500000000002011", display_name: "Private", score: 0,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+
+    stub_module_method(Steam::UserStats, :player_achievements, ->(*) { raise Steam::SteamError }) do
+      get result_year_path(result, 2026)
+    end
+
+    assert_response :success
+    assert_select "h1", "Private's 2026 in Victoria 3"
+  end
+
+  test "soulmates can be followed on their profiles, after signing in through Steam" do
+    result = result_for("Yearling", "76500000000002012", @names.first(5))
+    twin = User.create!(game: "vic3", steam_id: "76500000000002013", display_name: "Twin", score: 25, synced_at: Time.current,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result_for("Twin", twin.steam_id, @names.first(5))
+
+    get result_year_path(result, 2026)
+
+    assert_select "#soulmates a[href=?]", "#{profile_path(twin)}#follow", "Follow"
+    assert_select "#soulmates a[href=?]", steam_login_path(return_to: result_year_path(result, 2026)), "signing in with Steam"
+  end
 end
