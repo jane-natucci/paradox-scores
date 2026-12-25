@@ -1,6 +1,7 @@
 # pdxscore.com itself: a plain page with a big button for each featured game (Game::FEATURED_SLUGS), and the
 # others in a quiet line below. No game of its own, so none of the per-game setup runs here.
 class LandingController < ActionController::Base
+  include ForwardsPageViews
   allow_browser versions: :modern
   layout false
 
@@ -26,6 +27,8 @@ class LandingController < ActionController::Base
   end
 
   private
+
+  def page_view_site = "pdxscore"
 
   # www.pdxscore.com forwards to pdxscore.com, in production (tests and development use other hosts).
   def redirect_www

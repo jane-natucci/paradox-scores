@@ -1,4 +1,5 @@
 class ApplicationController < ActionController::Base
+  include ForwardsPageViews
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
@@ -62,6 +63,10 @@ class ApplicationController < ActionController::Base
   def owner?
     verified_steam? && OWNER_STEAM_IDS.include?(verified_steam["id"])
   end
+
+  # ForwardsPageViews: each game is its own row in the visits report, and my own views are left out.
+  def page_view_site = current_game[:slug]
+  def own_page_view? = owner?
 
   def require_verified_steam!
     # The news likes and comments: send them back to that post.
