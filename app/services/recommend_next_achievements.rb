@@ -21,8 +21,9 @@ class RecommendNextAchievements
   # #candidate_pool, which spreads this across difficulty tiers rather
   # than just taking the hardest N) keeps this bounded.
   CANDIDATE_LIMIT = 60
-  # See #fetch_recommendation -- one retry means two attempts total.
-  MAX_ATTEMPTS = 2
+  # See #fetch_recommendation. In December 2026 about 3 in 100 EU4 players got the fallback because the model invented an
+  # id twice in a row, so it now gets two retries, each told what was wrong with its last answer.
+  MAX_ATTEMPTS = 3
   # How much of a bad model response to keep in the log / Sentry extra.
   RAW_LOG_LIMIT = 1000
   # A player with only this many achievements left gets exactly those, whatever their difficulty, with a fixed
@@ -176,12 +177,18 @@ class RecommendNextAchievements
   def fetch_recommendation(locked)
     last_problem = nil
     last_content = nil
+    correction = []
 
     MAX_ATTEMPTS.times do |index|
       RecommendationRateLimiter.consume!(client_ip)
-      last_content = request_content(locked)
+      last_content = request_content(locked, correction)
       result, last_problem = parse_recommendation(last_content, locked)
       return result if result
+
+      correction = [
+        { role: "assistant", content: last_content },
+        { role: "user", content: correction_prompt(last_content, last_problem, locked) }
+      ]
 
       Rails.logger.warn(
         "RecommendNextAchievements: unusable AI response for user #{user.id} " \
@@ -204,14 +211,15 @@ class RecommendNextAchievements
     nil
   end
 
-  def request_content(locked)
+  def request_content(locked, correction = [])
     response = client.chat.completions.create(
       model: MODEL,
       max_completion_tokens: 900,
       reasoning_effort: "low",
       messages: [
         { role: "system", content: system_prompt },
-        { role: "user", content: prompt(locked) }
+        { role: "user", content: prompt(locked) },
+        *correction
       ]
     )
 
@@ -238,6 +246,25 @@ class RecommendNextAchievements
     [ { ids: ids, why: parsed["why"].to_s.strip.presence }, nil ]
   rescue JSON::ParserError => e
     [ nil, "not valid JSON (#{e.message.truncate(120)})" ]
+  end
+
+  # Tells the model what was wrong with its last answer, naming any ids it made up, since a plain second ask
+  # usually got the same invented id back.
+  def correction_prompt(content, problem, locked)
+    unknown = unknown_picks(content, locked)
+    text = "That answer can't be used: #{problem}."
+    text += " These ids are not in the locked list: #{unknown.join(", ")}." if unknown.any?
+    "#{text} Pick 3 again, using only exact id values from the locked list, and answer with the JSON object only."
+  end
+
+  def unknown_picks(content, locked)
+    parsed = JSON.parse(content)
+    return [] unless parsed.is_a?(Hash) && parsed["picks"].is_a?(Array)
+
+    known = locked.map(&:steam_api_name)
+    parsed["picks"].map(&:to_s).reject { |name| known.include?(name) }
+  rescue JSON::ParserError
+    []
   end
 
   def report_unusable_response(problem, content)

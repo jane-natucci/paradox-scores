@@ -108,7 +108,7 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
     @user.reload
     assert_equal [ only_candidate.id, @c.id, @b.id ], @user.recommended_achievement_ids
     assert_equal "Because.", @user.recommended_reason
-    prompt = fake.last_messages.last[:content]
+    prompt = fake.last_messages[1][:content]
     assert_includes prompt, "ACH_C"
     assert_includes prompt, "ACH_B"
     assert_not_includes prompt, "ACH_A", "only as many tiers down as it takes to reach 3"
@@ -183,7 +183,7 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
 
     fake = call_with_fake_client(%({"picks": ["ACH_C"], "why": "Because."}))
 
-    prompt = fake.last_messages.last[:content]
+    prompt = fake.last_messages[1][:content]
     locked_section = prompt.split("Locked achievements to choose from:").last
     listed = locked_section.scan(/id: (\S+) \| .+? \| .+? \| difficulty: (\S+)/)
     very_hard_ids = listed.select { |_id, tier| tier == "very_hard" }.map(&:first)
@@ -211,7 +211,7 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
 
     fake = call_with_fake_client(%({"picks": ["ACH_C"], "why": "Because."}))
 
-    prompt = fake.last_messages.last[:content]
+    prompt = fake.last_messages[1][:content]
     locked_section = prompt.split("Locked achievements to choose from:").last
     tiers_present = locked_section.scan(/difficulty: (\S+)/).flatten.uniq.sort
 
@@ -233,7 +233,7 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
 
     fake = call_with_fake_client(%({"picks": ["ACH_A"], "why": "Because."}))
 
-    prompt = fake.last_messages.last[:content]
+    prompt = fake.last_messages[1][:content]
     locked_section = prompt.split("Locked achievements to choose from:").last
     tiers_present = locked_section.scan(/difficulty: (\S+)/).flatten.uniq
 
@@ -268,7 +268,7 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
 
     fake = call_with_fake_client(%({"picks": ["ACH_C"], "why": "Because."}))
 
-    prompt = fake.last_messages.last[:content]
+    prompt = fake.last_messages[1][:content]
     unlocked_section = prompt.split("Locked achievements to choose from:").first
     listed_names = unlocked_section.lines.map(&:strip).select { |line| line.start_with?("Unlocked ") }
 
@@ -287,7 +287,7 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
 
     fake = call_with_fake_client(%({"picks": ["ACH_B", "ACH_A"], "why": "Because."}))
 
-    prompt = fake.last_messages.last[:content]
+    prompt = fake.last_messages[1][:content]
     assert_not_includes prompt, "ACH_HOI4"
   end
 
@@ -388,17 +388,19 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
 
   # Hands back each queued response in turn (repeating the last one).
   class SequenceClient
-    attr_reader :call_count
+    attr_reader :call_count, :messages_per_call
 
     def initialize(*contents)
       @contents = contents
       @call_count = 0
+      @messages_per_call = []
     end
 
     def chat = self
     def completions = self
 
-    def create(**)
+    def create(messages:, **)
+      @messages_per_call << messages
       content = @contents[[ @call_count, @contents.size - 1 ].min]
       @call_count += 1
       OpenStruct.new(choices: [ OpenStruct.new(message: OpenStruct.new(content: content)) ])
@@ -435,6 +437,30 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
     assert_equal 2, IpRecommendationCount.find_by!(ip_address: "1.2.3.4", date: Date.current).count
   end
 
+  test "on a retry, shows the AI its last answer and names the ids that are not in the list" do
+    bad = %({"picks": ["ACH_A", "ACH_MADE_UP"], "why": "Nope."})
+    client = SequenceClient.new(bad, %({"picks": ["ACH_B", "ACH_A"], "why": "Fixed."}))
+
+    call_with_client(client)
+
+    first, second = client.messages_per_call
+    assert_equal 2, first.size
+    assert_equal({ role: "assistant", content: bad }, second[2])
+    assert_equal "user", second[3][:role].to_s
+    assert_match(/ACH_MADE_UP/, second[3][:content])
+    assert_match(/not in the locked list/, second[3][:content])
+    assert_equal "Fixed.", @user.reload.recommended_reason
+  end
+
+  test "allows a third try when the first two are unusable" do
+    client = SequenceClient.new(%({"picks": ["ACH_MADE_UP"], "why": "Bad."}), "not json", %({"picks": ["ACH_B", "ACH_A"], "why": "Third time."}))
+
+    call_with_client(client)
+
+    assert_equal 3, client.call_count
+    assert_equal "Third time.", @user.reload.recommended_reason
+  end
+
   test "retries once on invalid JSON too" do
     client = SequenceClient.new("not json", %({"picks": ["ACH_B", "ACH_A"], "why": "Recovered."}))
 
@@ -444,13 +470,13 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
     assert_equal "Recovered.", @user.reload.recommended_reason
   end
 
-  test "gives up after one retry, falls back, and leaves the source hash stale so the next call retries" do
+  test "gives up after two retries, falls back, and leaves the source hash stale so the next call retries" do
     client = SequenceClient.new(%({"picks": ["ACH_MADE_UP"], "why": "Bad."}))
 
     call_with_client(client)
 
     @user.reload
-    assert_equal 2, client.call_count
+    assert_equal 3, client.call_count
     assert_match(/near your current frontier/, @user.recommended_reason)
     assert_nil @user.recommendations_source_hash
   end
@@ -460,11 +486,11 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
 
     output = capture_rails_log { call_with_client(client) }
 
-    assert_match(%r{attempt 1/2.*only 1 of 2 picks matched real achievement ids.*ACH_MADE_UP}, output)
-    assert_match(/attempt 2\/2.*not valid JSON.*not json at all/, output)
+    assert_match(%r{attempt 1/3.*only 1 of 2 picks matched real achievement ids.*ACH_MADE_UP}, output)
+    assert_match(%r{attempt 2/3.*not valid JSON.*not json at all}, output)
   end
 
-  test "reports to Sentry once, after the retry also fails, with the raw response" do
+  test "reports to Sentry once, after the retries also fail, with the raw response" do
     reported = []
     client = SequenceClient.new(%({"picks": []}))
 
@@ -476,7 +502,7 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
 
     assert_equal 1, reported.size
     message, options = reported.first
-    assert_match(/gave up after 2 unusable/, message)
+    assert_match(/gave up after 3 unusable/, message)
     assert_equal @user.id, options[:extra][:user_id]
     assert_match(/picks/, options[:extra][:raw_response])
   end
