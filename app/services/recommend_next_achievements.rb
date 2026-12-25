@@ -28,6 +28,8 @@ class RecommendNextAchievements
   # A player with only this many achievements left gets exactly those, whatever their difficulty, with a fixed
   # sentence and no AI call (Jane's wording, December 2026).
   LAST_FEW = 1..3
+  # What a player sees when the AI couldn't help (see #fallback_recommendation).
+  FALLBACK_WHY = "These span a few difficulty levels near your current frontier, not just the single hardest tier."
 
   def self.call(user, client_ip:)
     new(user, client_ip: client_ip).call
@@ -39,7 +41,7 @@ class RecommendNextAchievements
   end
 
   def call
-    return if source_hash == user.recommendations_source_hash
+    return if source_hash == user.recommendations_source_hash && !self.class.fallback?(user.recommended_reason)
     return recommend_last_few if LAST_FEW.cover?(all_locked.size)
 
     locked = candidate_pool
@@ -82,6 +84,11 @@ class RecommendNextAchievements
       recommended_at: Time.current
     )
   end
+
+  # Players who got the fallback before it stopped counting as done (September 2026) still had it stored with an
+  # up-to-date hash, so they kept getting it back on every calculation until their achievements changed. A stored
+  # fallback is never treated as done.
+  def self.fallback?(reason) = reason == FALLBACK_WHY
 
   def self.last_few_reason(count)
     these = count == 1 ? "this one" : "these #{count}"
@@ -265,7 +272,7 @@ class RecommendNextAchievements
 
     {
       ids: picks.first(3).map(&:id),
-      why: "These span a few difficulty levels near your current frontier, not just the single hardest tier."
+      why: FALLBACK_WHY
     }
   end
 

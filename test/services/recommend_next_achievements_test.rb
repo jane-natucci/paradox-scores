@@ -372,6 +372,20 @@ class RecommendNextAchievementsTest < ActiveSupport::TestCase
     assert_not_nil @user.recommendations_source_hash
   end
 
+  test "asks the AI again when the stored recommendation is the fallback, even with an up-to-date hash" do
+    # Players who got the fallback in September 2026, when it still advanced the hash, kept getting it back.
+    generator = RecommendNextAchievements.new(@user, client_ip: "1.2.3.4")
+    @user.update!(recommendations_source_hash: generator.send(:source_hash),
+                  recommended_reason: RecommendNextAchievements::FALLBACK_WHY, recommended_achievement_ids: [ @a.id ])
+    succeeding = FakeClient.new(%({"picks": ["ACH_B", "ACH_A"], "why": "Because."}))
+    generator = RecommendNextAchievements.new(@user.reload, client_ip: "1.2.3.4")
+    generator.define_singleton_method(:client) { succeeding }
+    generator.call
+
+    assert_equal 1, succeeding.call_count
+    assert_equal "Because.", @user.reload.recommended_reason
+  end
+
   # Hands back each queued response in turn (repeating the last one).
   class SequenceClient
     attr_reader :call_count
