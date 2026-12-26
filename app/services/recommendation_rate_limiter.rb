@@ -4,7 +4,8 @@
 # caps survive redeploys. Two layers, both enforced: a global daily total,
 # and a per-IP daily total.
 class RecommendationRateLimiter
-  GLOBAL_DAILY_LIMIT = Integer(ENV.fetch("RECOMMENDATIONS_GLOBAL_DAILY_LIMIT", 20_000))
+  # About 16 times the busiest day so far (305 calls on 25 Dec 2026), so the worst case stays near $25 a day.
+  GLOBAL_DAILY_LIMIT = Integer(ENV.fetch("RECOMMENDATIONS_GLOBAL_DAILY_LIMIT", 5_000))
   PER_IP_DAILY_LIMIT = Integer(ENV.fetch("RECOMMENDATIONS_PER_IP_DAILY_LIMIT", 20))
 
   class LimitReached < StandardError; end
