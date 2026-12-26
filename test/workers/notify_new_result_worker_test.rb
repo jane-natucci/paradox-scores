@@ -9,10 +9,10 @@ class NotifyNewResultWorkerTest < ActiveSupport::TestCase
                    tier_name:, unlocked_count: 1, total_achievements_count: 1, recommended_snapshot: [], unlocked_snapshot: [])
   end
 
-  def sent_for(result)
+  def sent_for(result, *source)
     sent = []
     stub_module_method(Ntfy, :publish, ->(title:, message:) { sent << [ title, message ] }) do
-      NotifyNewResultWorker.new.perform(result.id)
+      NotifyNewResultWorker.new.perform(result.id, *source)
     end
     sent
   end
@@ -22,6 +22,22 @@ class NotifyNewResultWorkerTest < ActiveSupport::TestCase
 
     assert_equal [ [ "📊 New Hearts of Iron IV score", "6750 (Master)" ] ], sent_for(result_for("hoi4"))
     assert_equal [ [ "📊 New EU4 score", "3130 (Veteran)" ] ], sent_for(result_for("eu4", score: 3130, tier_name: "Veteran"))
+  end
+
+  test "says when the result came from somebody opening the player's year page, not a calculation" do
+    ENV["NTFY_TOPIC"] = "t-opic-123456"
+
+    assert_equal [ [ "🔄 EU4 score refreshed by a visit", "3130 (Veteran)" ] ],
+                 sent_for(result_for("eu4", score: 3130, tier_name: "Veteran"), "visit")
+  end
+
+  test "enqueue_for passes the visit along, and leaves a calculation as it was" do
+    calculated = result_for("hoi4")
+    visited = result_for("eu4")
+    NotifyNewResultWorker.enqueue_for(calculated, owner_steam_ids: [])
+    NotifyNewResultWorker.enqueue_for(visited, owner_steam_ids: [], visit: true)
+
+    assert_equal [ [ calculated.id ], [ visited.id, "visit" ] ], NotifyNewResultWorker.jobs.map { _1["args"] }
   end
 
   test "does nothing when ntfy isn't set up" do

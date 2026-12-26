@@ -121,6 +121,7 @@ class YearReviewsControllerTest < ActionDispatch::IntegrationTest
 
     assert_equal 1, steam_calls
     assert_equal 1, NotifyNewResultWorker.jobs.size
+    assert_equal "visit", NotifyNewResultWorker.jobs.first["args"].last, "the push says a visit refreshed it"
   end
 
   test "a private profile just shows the last calculation" do

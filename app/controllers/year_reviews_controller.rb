@@ -41,7 +41,7 @@ class YearReviewsController < ApplicationController
     return if latest && latest.unlocked_count == owner.achievements.count
 
     RecommendNextAchievements.call(owner, client_ip: client_ip)
-    NotifyNewResultWorker.enqueue_for(Result.snapshot_or_reuse(owner), owner_steam_ids: OWNER_STEAM_IDS)
+    NotifyNewResultWorker.enqueue_for(Result.snapshot_or_reuse(owner), owner_steam_ids: OWNER_STEAM_IDS, visit: true)
   rescue StandardError => error
     Sentry.capture_exception(error)
   end
