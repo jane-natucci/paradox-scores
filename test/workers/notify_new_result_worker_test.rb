@@ -38,6 +38,7 @@ class NotifyNewResultWorkerTest < ActiveSupport::TestCase
     NotifyNewResultWorker.enqueue_for(visited, owner_steam_ids: [], visit: true)
 
     assert_equal [ [ calculated.id ], [ visited.id, "visit" ] ], NotifyNewResultWorker.jobs.map { _1["args"] }
+    assert_equal [ [ calculated.id ], [ visited.id, "visit" ] ], RingBellForResultWorker.jobs.map { _1["args"] }, "the bell too"
   end
 
   test "does nothing when ntfy isn't set up" do

@@ -19,10 +19,10 @@ module JaneBerlinBell
 
   def self.url = ENV["JANE_BERLIN_BELL_URL"].presence || DEFAULT_URL
 
-  def self.ring(game:, player:, score:, tier:, result_url:, http_post: nil)
+  def self.ring(game:, player:, score:, tier:, result_url:, source: "calculated", http_post: nil)
     raise Error, "the jane.berlin bell isn't configured (no token)" unless configured?
 
-    body = { game:, player:, score:, tier:, url: result_url }.to_json
+    body = { game:, player:, score:, tier:, url: result_url, source: }.to_json
     status = (http_post || method(:default_post)).call(url, body, token)
     raise Error, "the jane.berlin bell answered HTTP #{status}" unless (200..299).cover?(status)
 

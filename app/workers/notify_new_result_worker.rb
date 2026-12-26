@@ -26,8 +26,9 @@ class NotifyNewResultWorker
     return unless result.previously_new_record?
     return if owner_steam_ids.include?(result.steam_id)
 
-    visit ? perform_async(result.id, "visit") : perform_async(result.id)
-    RingBellForResultWorker.perform_async(result.id)
+    args = visit ? [ result.id, "visit" ] : [ result.id ]
+    perform_async(*args)
+    RingBellForResultWorker.perform_async(*args)
   rescue StandardError => error
     Rails.logger.warn("New result push not queued: #{error.class}: #{error.message}")
   end

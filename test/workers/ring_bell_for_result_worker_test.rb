@@ -9,10 +9,10 @@ class RingBellForResultWorkerTest < ActiveSupport::TestCase
                    tier_name: "Master", unlocked_count: 1, total_achievements_count: 1, recommended_snapshot: [], unlocked_snapshot: [])
   end
 
-  def rung_for(result)
+  def rung_for(result, *source)
     rung = []
     stub_module_method(JaneBerlinBell, :ring, ->(**args) { rung << args }) do
-      RingBellForResultWorker.new.perform(result.id)
+      RingBellForResultWorker.new.perform(result.id, *source)
     end
     rung
   end
@@ -21,8 +21,14 @@ class RingBellForResultWorkerTest < ActiveSupport::TestCase
     ENV["SCORE_BELL_TOKEN"] = "t0ken"
     result = result_for("hoi4")
 
-    assert_equal [ { game: "Hearts of Iron IV", player: "SlayVoo", score: 6750, tier: "Master",
+    assert_equal [ { game: "Hearts of Iron IV", player: "SlayVoo", score: 6750, tier: "Master", source: "calculated",
                      result_url: "https://hoi4.pdxscore.com/results/#{result.id}" } ], rung_for(result)
+  end
+
+  test "tells the bell when a visit to the year page refreshed the score" do
+    ENV["SCORE_BELL_TOKEN"] = "t0ken"
+
+    assert_equal [ "visit" ], rung_for(result_for("eu4"), "visit").map { _1[:source] }
   end
 
   test "does nothing when the bell isn't set up, or the result has gone" do
@@ -49,7 +55,7 @@ class JaneBerlinBellTest < ActiveSupport::TestCase
 
     assert_equal "https://jane.berlin/home/notifications/score_results", seen[0]
     assert_equal({ "game" => "Hearts of Iron IV", "player" => "SlayVoo", "score" => 6750, "tier" => "Master",
-                   "url" => "https://hoi4.jane.berlin/results/1" }, seen[1])
+                   "url" => "https://hoi4.jane.berlin/results/1", "source" => "calculated" }, seen[1])
     assert_equal "t0ken", seen[2]
   end
 
