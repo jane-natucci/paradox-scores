@@ -1,6 +1,9 @@
 require "test_helper"
 
 class YearReviewsControllerTest < ActionDispatch::IntegrationTest
+  # Test requests send no user agent, which counts as a bot (see Crawler). The refresh is only for people.
+  BROWSER = { "User-Agent" => "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36" }.freeze
+
   def result_for(name, steam_id, unlocks, game: "vic3", created_at: Time.current)
     Result.create!(game: game, steam_id: steam_id, display_name: name, score: 100, tier_key: "brown", tier_name: "Novice",
                    unlocked_count: unlocks.size, total_achievements_count: 6, created_at: created_at,
@@ -109,7 +112,7 @@ class YearReviewsControllerTest < ActionDispatch::IntegrationTest
     end
 
     stub_module_method(Steam::UserStats, :player_achievements, steam) do
-      get result_year_path(old, 2026)
+      get result_year_path(old, 2026), headers: BROWSER
       fresh = Result.where(steam_id: steam_id).order(:created_at).last
       assert_not_equal old, fresh
       assert_redirected_to result_year_path(fresh, 2026)
@@ -124,13 +127,29 @@ class YearReviewsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "visit", NotifyNewResultWorker.jobs.first["args"].last, "the push says a visit refreshed it"
   end
 
+  test "a crawler sees the last calculation, without asking Steam or the AI" do
+    user = User.create!(game: "vic3", steam_id: "76500000000002012", display_name: "Crawled", score: 0, synced_at: 2.hours.ago,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+
+    stub_module_method(Steam::UserStats, :player_achievements, ->(*) { flunk "a crawler made a Steam call" }) do
+      stub_module_method(RecommendNextAchievements, :call, ->(*, **) { flunk "a crawler made an AI call" }) do
+        get result_year_path(result, 2026), headers: { "User-Agent" => "RiverBot/1.0 (+https://river.ai/bot)" }
+      end
+    end
+
+    assert_response :success
+    assert_equal [ result ], Result.where(steam_id: user.steam_id).to_a
+    assert_empty NotifyNewResultWorker.jobs
+  end
+
   test "a private profile just shows the last calculation" do
     user = User.create!(game: "vic3", steam_id: "76500000000002011", display_name: "Private", score: 0,
                          recommended_achievement_ids: [], recommendations_source_hash: "x")
     result = Result.snapshot(user)
 
     stub_module_method(Steam::UserStats, :player_achievements, ->(*) { raise Steam::SteamError }) do
-      get result_year_path(result, 2026)
+      get result_year_path(result, 2026), headers: BROWSER
     end
 
     assert_response :success
@@ -175,7 +194,7 @@ class YearReviewsControllerTest < ActionDispatch::IntegrationTest
     user.update!(synced_at: 5.minutes.ago)
 
     stub_module_method(Steam::UserStats, :player_achievements, ->(*) { flunk "Steam was asked again" }) do
-      get result_year_path(old, 2026)
+      get result_year_path(old, 2026), headers: BROWSER
     end
 
     fresh = Result.where(steam_id: steam_id).order(:created_at).last

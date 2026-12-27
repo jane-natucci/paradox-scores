@@ -6,7 +6,8 @@ class YearReviewsController < ApplicationController
 
   FIRST_YEAR = 2010
   # Opening the page checks Steam for new unlocks first (like "Request recalculation"), but at most this often
-  # per player, so visitors and bots opening the same page don't call Steam each time.
+  # per player, so visitors and bots opening the same page don't call Steam each time. Crawlers don't refresh at
+  # all (see Crawler): they just see the last calculation.
   REFRESH_EVERY = 1.hour
 
   def show
@@ -14,7 +15,7 @@ class YearReviewsController < ApplicationController
     raise ActionController::RoutingError, "No such year" unless year.between?(FIRST_YEAR, Date.current.year)
 
     result = find_result_of_this_game(params[:id]) or return
-    refresh_from_steam(result)
+    refresh_from_steam(result) unless Crawler.match?(request.user_agent)
     # One page per player and year, always from their newest calculation: an old result's link
     # opens the newest one's page.
     latest = Result.current_scoring.where(game: result.game, steam_id: result.steam_id).order(created_at: :desc).first
