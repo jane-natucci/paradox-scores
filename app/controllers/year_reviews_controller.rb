@@ -32,11 +32,12 @@ class YearReviewsController < ApplicationController
 
   # Saves a new result when the player's unlocks changed since their last one (the redirect to the newest
   # result above then shows it). Their unlocks come from Steam, asked here at most once an hour per player;
-  # active players are also re-synced in the background (EnqueueActiveUserResyncsWorker), which is why the
+  # recent visitors are also re-synced once a day in the background (EnqueueActiveUserResyncsWorker), which is why the
   # comparison runs even when this skipped Steam. A profile whose game details aren't public, or Steam
   # failing, just leaves the last calculation.
   def refresh_from_steam(result)
     owner = User.find_by(game: result.game, steam_id: result.steam_id) or return
+    owner.seen!
     sync_from_steam(owner) unless owner.synced_at&.after?(REFRESH_EVERY.ago)
     latest = Result.where(game: owner.game, steam_id: owner.steam_id).order(created_at: :desc).first
     return if latest && latest.unlocked_count == owner.achievements.count

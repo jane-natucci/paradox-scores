@@ -21,6 +21,7 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     user = User.find_by(steam_id: "76500000000000003")
     assert_equal "Tester", user.display_name
     assert_equal user.id, session[:user_id]
+    assert_in_delta Time.current, user.last_seen_at, 5.seconds, "calculating counts as coming by"
 
     result = Result.last
     assert_redirected_to result_path(result)

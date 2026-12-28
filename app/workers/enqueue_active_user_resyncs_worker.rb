@@ -1,54 +1,25 @@
-# Runs every 5 minutes (see config/sidekiq.yml) in the dedicated
-# paradox-scores-sidekiq container, fanning out one ResyncUserWorker job
-# per eligible user rather than looping through Steam calls in-process --
-# Sidekiq's own worker pool then processes those concurrently, so the homepage's
-# cross-game "Recent unlocks" feed (UserAchievement.recent_cross_game)
-# shows real activity without requiring a visitor to show up.
+# Once a day (see config/sidekiq.yml), refreshes from Steam the players who came by in the last week, so the
+# leaderboard, their profile and their tracked achievements show unlocks they made since, without them having
+# to press Calculate again. Calculating, signing in or opening a year page already refreshes on the spot.
 #
-# Replaces the old cron + `docker exec` + sequential-loop design (see git
-# history for ResyncActiveUsers) -- that ran a fresh full-Rails-boot
-# process inside the same container serving live web traffic, sharing its
-# memory limit, and processed one user at a time.
-#
-# It only queues what the workers can finish. It used to queue 1,000 users every 5
-# minutes whatever was already waiting, while the workers get through about 700 in
-# that time, and the same oldest-synced users were queued again before their first
-# job had run: by 2026-10-22 there were 2.3 million jobs waiting, hours behind, and
-# everything else in the queue (the phone pings) waited behind them. Now:
-# - the refreshes have their own queue (ResyncUserWorker::QUEUE), served after
-#   "default", so nothing else waits for them;
-# - a run queues only as many users as there is room for (MAX_PENDING minus what is
-#   already waiting);
-# - a user is marked when queued (User#resync_queued_at) and not queued again for
-#   QUEUED_FOR, whether or not the job has run yet.
+# It used to run every 5 minutes for everyone "synced in the last 14 days". The refresh itself counted as a
+# sync, so nobody ever dropped out: by December 2026 that was 1,229 players about four times an hour, some
+# 140,000 Steam requests a day, and Steam blocked the server. Now only real visits count (User#last_seen_at),
+# and the day's refreshes are spread over most of an hour instead of all at once.
 class EnqueueActiveUserResyncsWorker
   include Sidekiq::Job
 
   sidekiq_options queue: :default
 
-  ACTIVE_WINDOW = 14.days
-  MAX_PENDING = 1000
-  QUEUED_FOR = 15.minutes
-
-  # Refresh jobs waiting right now.
-  def self.pending
-    Sidekiq::Queue.new(ResyncUserWorker::QUEUE).size
-  end
+  SEEN_WITHIN = 7.days
+  SPREAD_OVER = 55.minutes
 
   def perform
-    room = MAX_PENDING - self.class.pending
-    return if room <= 0
+    user_ids = User.where(last_seen_at: SEEN_WITHIN.ago..).order(:id).pluck(:id)
+    gap = SPREAD_OVER / [ user_ids.size, 1 ].max
 
-    now = Time.current
-    ids = User.where.not(synced_at: nil)
-              .where(synced_at: ACTIVE_WINDOW.ago..)
-              .where("resync_queued_at IS NULL OR resync_queued_at < ?", now - QUEUED_FOR)
-              .order(synced_at: :asc)
-              .limit(room)
-              .pluck(:id)
-    return if ids.empty?
-
-    User.where(id: ids).update_all(resync_queued_at: now)
-    ResyncUserWorker.perform_bulk(ids.map { |id| [ id ] })
+    user_ids.each_with_index do |user_id, index|
+      ResyncUserWorker.perform_in(gap * index, user_id)
+    end
   end
 end

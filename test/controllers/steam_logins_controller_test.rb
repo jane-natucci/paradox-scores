@@ -16,6 +16,15 @@ class SteamLoginsControllerTest < ActionDispatch::IntegrationTest
     assert_equal({ "id" => STEAM_ID, "name" => "Tester", "avatar" => "https://avatars.steamstatic.com/abc_full.jpg" }, session[:verified_steam])
   end
 
+  test "signing in through Steam counts as coming by, for the player's own entry on this game's site" do
+    user = User.create!(game: "vic3", steam_id: STEAM_ID, display_name: "Tester", score: 0,
+                        recommended_achievement_ids: [], recommendations_source_hash: "x")
+
+    sign_in_through_steam(name: "Tester", return_to: "/news/7")
+
+    assert_in_delta Time.current, user.reload.last_seen_at, 5.seconds
+  end
+
   test "a callback Steam doesn't vouch for signs nobody in" do
     stub_module_method(SteamOpenid, :verify_steam_id, nil) do
       get steam_callback_path, params: { "openid.return_to" => "http://vic3.example.com#{steam_callback_path}" }

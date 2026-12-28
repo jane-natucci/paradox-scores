@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_28_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -168,7 +168,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_120000) do
     t.datetime "synced_at"
     t.datetime "updated_at", null: false
     t.boolean "wall_unlocked_only", default: false, null: false
+    t.datetime "last_seen_at"
     t.index ["game", "steam_id"], name: "index_users_on_game_and_steam_id", unique: true
+    t.index ["last_seen_at"], name: "index_users_on_last_seen_at"
   end
 
   add_foreign_key "bug_reports", "users"

@@ -37,6 +37,7 @@ class SteamLoginsController < ApplicationController
   # first time somebody other than me ever signs in. Never allowed to break a sign-in.
   def log_sign_in(steam_id)
     first = SteamLogin.record(steam_id: steam_id, game: current_game[:slug])
+    User.where(steam_id: steam_id, game: current_game[:slug]).update_all(last_seen_at: Time.current)
     NotifyNewSignInWorker.enqueue(current_game[:slug]) if first && !OWNER_STEAM_IDS.include?(steam_id)
   rescue StandardError => error
     Rails.logger.warn("Sign-in not logged: #{error.class}: #{error.message}")

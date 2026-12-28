@@ -19,6 +19,7 @@ class SessionsController < ApplicationController
     user = User.find_or_initialize_by(steam_id: steam_id, game: current_game[:slug])
     user.display_name = summary["personaname"]
     user.avatar_url = summary["avatarfull"].presence || summary["avatarmedium"].presence || summary["avatar"]
+    user.last_seen_at = Time.current
     user.save!
 
     with_steam_retry { SyncUserSteamAchievements.call(user) }

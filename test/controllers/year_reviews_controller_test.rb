@@ -123,6 +123,7 @@ class YearReviewsControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_equal 1, steam_calls
+    assert_in_delta Time.current, user.reload.last_seen_at, 5.seconds, "a person opening the page counts as coming by"
     assert_equal 1, NotifyNewResultWorker.jobs.size
     assert_equal "visit", NotifyNewResultWorker.jobs.first["args"].last, "the push says a visit refreshed it"
   end
@@ -141,6 +142,7 @@ class YearReviewsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal [ result ], Result.where(steam_id: user.steam_id).to_a
     assert_empty NotifyNewResultWorker.jobs
+    assert_nil user.reload.last_seen_at, "a crawler doesn't count as anybody coming by"
   end
 
   test "a private profile just shows the last calculation" do

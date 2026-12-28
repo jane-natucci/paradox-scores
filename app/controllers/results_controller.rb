@@ -45,6 +45,7 @@ class ResultsController < ApplicationController
   def recalculate
     result = Result.find(params[:id])
     owner = owner_or_redirect(result, "Look up your Steam profile first to recalculate.") or return
+    owner.seen!
 
     with_steam_retry { SyncUserSteamAchievements.call(owner) }
     RecommendNextAchievements.call(owner, client_ip: client_ip)

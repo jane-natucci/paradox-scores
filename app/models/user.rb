@@ -10,6 +10,11 @@ class User < ApplicationRecord
   # The same real Steam account gets a separate row per game it's scored
   # in (see the umbrella-app plan) -- steam_id is only unique within a
   # game, not globally.
+  # The player came by (see last_seen_at): the daily background refresh keeps them up to date for a week.
+  def seen!
+    update_column(:last_seen_at, Time.current)
+  end
+
   def game_config
     Game.find_by_slug!(game)
   end

@@ -370,6 +370,7 @@ class ResultsControllerTest < ActionDispatch::IntegrationTest
 
     assert_redirected_to result_path(result)
     assert_empty NotifyNewResultWorker.jobs
+    assert_in_delta Time.current, user.reload.last_seen_at, 5.seconds, "recalculating counts as coming by"
   end
 
   test "POST recalculate re-syncs achievements and redirects to a fresh result" do
