@@ -35,6 +35,9 @@ gem "thruster", require: false
 # Steam Web API client [https://github.com/bhaberer/steam-api]
 gem "steam-api", "~> 1.2"
 
+# Steam sign-in check through a Lambda (SteamOpenid)
+gem "aws-sdk-lambda", "~> 1.0"
+
 # Background job processing -- runs in its own dedicated container/
 # process (paradox-scores-sidekiq), not inside the web container, so a
 # heavy job can't OOM the process serving live traffic. Same versions as
