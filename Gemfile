@@ -35,7 +35,7 @@ gem "thruster", require: false
 # Steam Web API client [https://github.com/bhaberer/steam-api]
 gem "steam-api", "~> 1.2"
 
-# Background job processing -- runs in its own dedicated ECS container/
+# Background job processing -- runs in its own dedicated container/
 # process (paradox-scores-sidekiq), not inside the web container, so a
 # heavy job can't OOM the process serving live traffic. Same versions as
 # achievements' existing, proven setup on this same host.

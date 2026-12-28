@@ -160,7 +160,7 @@ class ApplicationController < ActionController::Base
   # CloudFront's "Managed-AllViewer" origin request policy forwards this
   # header with the real client IP:port — request.remote_ip can't be
   # trusted here since CloudFront (not the real client) is what actually
-  # connects to the ECS origin.
+  # connects to the app.
   def client_ip
     viewer_address = request.headers["CloudFront-Viewer-Address"]
     return request.remote_ip if viewer_address.blank?
