@@ -1,8 +1,10 @@
 require "test_helper"
 
 class YearReviewsControllerTest < ActionDispatch::IntegrationTest
-  # Test requests send no user agent, which counts as a bot (see Crawler). The refresh is only for people.
-  BROWSER = { "User-Agent" => "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36" }.freeze
+  # Test requests send no user agent, which counts as a bot (see Crawler). The refresh is only for people: a browser's
+  # user agent, and the Sec-Fetch-Site header every current browser sends with it.
+  BROWSER_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/153.0.0.0 Safari/537.36"
+  BROWSER = { "User-Agent" => BROWSER_USER_AGENT, "Sec-Fetch-Site" => "cross-site" }.freeze
 
   def result_for(name, steam_id, unlocks, game: "vic3", created_at: Time.current)
     Result.create!(game: game, steam_id: steam_id, display_name: name, score: 100, tier_key: "brown", tier_name: "Novice",
@@ -143,6 +145,23 @@ class YearReviewsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [ result ], Result.where(steam_id: user.steam_id).to_a
     assert_empty NotifyNewResultWorker.jobs
     assert_nil user.reload.last_seen_at, "a crawler doesn't count as anybody coming by"
+  end
+
+  test "a bot dressed as a browser, without the Sec-Fetch-Site header, sees the last calculation" do
+    user = User.create!(game: "vic3", steam_id: "76500000000002017", display_name: "Dressed", score: 0, synced_at: 2.hours.ago,
+                         recommended_achievement_ids: [], recommendations_source_hash: "x")
+    result = Result.snapshot(user)
+
+    stub_module_method(Steam::UserStats, :player_achievements, ->(*) { flunk "a bot made a Steam call" }) do
+      stub_module_method(RecommendNextAchievements, :call, ->(*, **) { flunk "a bot made an AI call" }) do
+        get result_year_path(result, 2026), headers: { "User-Agent" => BROWSER_USER_AGENT, "Referer" => "https://www.google.com/" }
+      end
+    end
+
+    assert_response :success
+    assert_equal [ result ], Result.where(steam_id: user.steam_id).to_a
+    assert_empty NotifyNewResultWorker.jobs
+    assert_nil user.reload.last_seen_at, "a bot doesn't count as anybody coming by"
   end
 
   test "a private profile just shows the last calculation" do
